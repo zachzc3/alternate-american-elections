@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternate American Elections — Populations, Borders &amp; North America</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c1b18'/><circle cx='11' cy='16' r='5' fill='%232166ac'/><circle cx='21' cy='11' r='4' fill='%231d8f5c'/><circle cx='21' cy='21' r='4' fill='%23d98a1c'/></svg>">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1c1b18;--muted:#6c6a63;--line:#e3dfd6;--soft:#f1eee7;--dem:#2166ac;--rep:#b3201c;--grn:#1d8f5c;--amb:#d98a1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:1340px;margin:0 auto;padding:0 20px 48px}
+nav.sections{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:14px 0 12px;border-bottom:1px solid var(--line);margin-bottom:18px;font-size:14px}
+nav.sections a{color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;font-weight:500}
+nav.sections a:hover{color:var(--ink)}
+nav.sections a.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+header.hero{margin-bottom:16px}
+header.hero h1{margin:0 0 5px;font-size:26px;letter-spacing:-0.02em}
+header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:920px}
+
+.sync-banner{
+  display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  background:#eef6f1;border:1px solid #b9dec6;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13.5px
+}
+.sync-banner.show{display:flex}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:0 0 9px}
+
+.scen-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.scen-btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 11px;border-radius:8px;
+  font-size:12.5px;font-weight:600;cursor:pointer
+}
+.scen-btn:hover{background:var(--soft)}
+.scen-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.ctrl-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media (max-width:800px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.kpi-l{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.kpi-v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi-s{font-size:11.5px;color:var(--muted)}
+
+.main-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,0.95fr);gap:18px;align-items:start}
+@media (max-width:1000px){.main-grid{grid-template-columns:1fr}}
+
+.map-box{border:1px solid var(--line);border-radius:10px;background:#eef3f7;overflow:hidden;position:relative}
+#naMap{width:100%;height:auto;display:block}
+.reg{stroke:#fff;stroke-width:.65;cursor:pointer;transition:opacity .12s}
+.reg:hover{stroke:#1c1b18;stroke-width:1.4}
+.reg.out{fill:#dfdcd3 !important;stroke:#c9c5ba;opacity:.55}
+
+.mig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+@media (max-width:850px){.mig-grid{grid-template-columns:1fr}}
+.mig-card{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.mig-head{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}
+.mig-desc{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
+.mig-card input[type=range]{width:100%;accent-color:var(--ink);cursor:pointer}
+
+.tbl-tools{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tbl-search{flex:1;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px}
+.tbl-wrap{max-height:530px;overflow-y:auto;border:1px solid var(--line);border-radius:9px}
+table.pop-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.pop-tbl th{
+  position:sticky;top:0;background:var(--soft);text-align:left;padding:7px 8px;
+  border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer
+}
+table.pop-tbl td{padding:6px 8px;border-bottom:1px solid #f0ede6}
+table.pop-tbl tr:hover td{background:#faf8f3}
+.tag-c{display:inline-block;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-right:5px;color:#fff}
+.c-US{background:#2166ac}.c-CA{background:#b3201c}.c-MX{background:#1d8f5c}
+.pos{color:#157347;font-weight:600}.neg{color:#b3201c;font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+#tip{position:fixed;pointer-events:none;z-index:99;display:none;background:rgba(28,27,24,.96);color:#fff;padding:9px 11px;border-radius:8px;font-size:12.5px;box-shadow:0 8px 22px rgba(0,0,0,.22);max-width:260px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="sections">
+    <a href="index.html">Alternate Timelines</a>
+    <a href="studio.html">Make Your Own Election</a>
+    <a href="designer.html">Design a State</a>
+    <a class="on" href="north_america.html">Populations &amp; Borders</a>
+    <a href="swing.html">Swingometer</a>
+    <a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a>
+  </nav>
+
+  <header class="hero">
+    <h1>State Populations, North American Annexations &amp; Borderless Migration</h1>
+    <p>Check exact state populations (like Colorado with or without the Mexican Cession), explore alternate-history annexations of <strong>Canada</strong>, <strong>Northern Mexico</strong>, and the <strong>Yucatán</strong>, and simulate how people would migrate across North America without an arbitrary border.</p>
+  </header>
+
+  <div class="sync-banner" id="syncBanner"></div>
+
+  <section class="card">
+    <div class="card-title">1. Historical &amp; Alternate Border Scenarios (or click any state/province on the map to toggle)</div>
+    <div class="scen-bar" id="scenBar">
+      <button class="scen-btn" data-s="us">Current U.S. (50 States + DC)</button>
+      <button class="scen-btn" data-s="mex_cession_back">1848 Reversed: Mexican Cession Returned</button>
+      <button class="scen-btn on" data-s="manifest_1848">1848 Manifest Destiny: U.S. + North Mexico &amp; Yucatán</button>
+      <button class="scen-btn" data-s="annex_canada">1812 / 1867 Union: U.S. Annexes Canada</button>
+      <button class="scen-btn" data-s="super_union">Continental Union: U.S. + Canada + North Mexico &amp; Yucatán</button>
+      <button class="scen-btn" data-s="full_na">Full North American Union (U.S. + Canada + All Mexico)</button>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-l">Union Population</div><div class="kpi-v" id="kPop">—</div><div class="kpi-s" id="kPopSub"></div></div>
+      <div class="kpi"><div class="kpi-l">States &amp; Provinces</div><div class="kpi-v" id="kCnt">—</div><div class="kpi-s" id="kCntSub"></div></div>
+      <div class="kpi"><div class="kpi-l">Electoral Votes</div><div class="kpi-v" id="kEv">—</div><div class="kpi-s" id="kEvSub"></div></div>
+      <div class="kpi"><div class="kpi-l">Colorado in this Scenario</div><div class="kpi-v" id="kCo">—</div><div class="kpi-s" id="kCoSub"></div></div>
+    </div>
+
+    <div class="ctrl-row">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-size:12.5px;font-weight:600;color:var(--muted)">Color map by:</span>
+        <div class="seg" id="colorBtns">
+          <button data-c="pop" class="on">Population</button>
+          <button data-c="mig">Borderless Migration Δ</button>
+          <button data-c="lean">Projected Political Lean</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span style="font-size:12.5px;font-weight:600;color:var(--muted)">House size:</span>
+        <div class="seg" id="houseBtns">
+          <button data-h="435" class="on">Fixed 435 seats</button>
+          <button data-h="scale">Expanded (1 per 760k)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="map-box">
+          <svg id="naMap" viewBox="0 0 860 660"></svg>
+        </div>
+        <div class="hint">Click any U.S. state, Canadian province, or Mexican state to add or remove it from the Union. Grayed-out regions lie outside the current Union.</div>
+
+        <div class="card-title" style="margin-top:14px">2. Borderless Migration Simulator (Manifest Destiny Without Borders)</div>
+        <div class="mig-grid">
+          <div class="mig-card">
+            <div class="mig-head"><span>Sunbelt, Baja &amp; Yucatán Boom</span><span id="mSunVal">35%</span></div>
+            <div class="mig-desc">Retirees, remote workers &amp; coastal growth moving into Baja, Sonora, Yucatán, Quintana Roo &amp; the U.S. Sunbelt.</div>
+            <input type="range" id="mSun" min="0" max="100" value="35">
+          </div>
+          <div class="mig-card">
+            <div class="mig-head"><span>Great Lakes–Ontario &amp; Cascadia</span><span id="mNorVal">25%</span></div>
+            <div class="mig-desc">Borderless integration across Toronto–Detroit–Buffalo–Montreal and Seattle–Vancouver–Alberta.</div>
+            <input type="range" id="mNor" min="0" max="100" value="25">
+          </div>
+          <div class="mig-card">
+            <div class="mig-head"><span>Border-Corridor Industrial Belt</span><span id="mBorVal">30%</span></div>
+            <div class="mig-desc">Zero-tariff manufacturing &amp; trade boom across Monterrey–Texas–Chihuahua–Tamaulipas–Baja.</div>
+            <input type="range" id="mBor" min="0" max="100" value="30">
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="scen-btn" id="migZeroBtn">Today's Distribution (0% Migration)</button>
+          <button class="scen-btn" id="migHighBtn">Full Borderless Manifest Destiny (80%)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="tbl-tools">
+          <input id="tblSearch" class="tbl-search" placeholder="Search state/province (e.g. Colorado, Yucatán, Ontario)…">
+        </div>
+        <div class="tbl-wrap">
+          <table class="pop-tbl">
+            <thead>
+              <tr>
+                <th data-k="n">State / Province</th>
+                <th data-k="pop" style="text-align:right">Pop</th>
+                <th data-k="delta" style="text-align:right">Mig Δ</th>
+                <th data-k="ev" style="text-align:right">EV</th>
+                <th data-k="hs" style="text-align:right">House</th>
+              </tr>
+            </thead>
+            <tbody id="tblBody"></tbody>
+          </table>
+        </div>
+        <div class="hint">Click column headers to sort. Electoral Votes = House seats (Huntington–Hill apportionment) + 2 Senators (DC fixed at 3 EV).</div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="tip"></div>
+
+<script>
+function rewindRing(ring, dir){
+  let area = 0;
+  for(let i = 0, n = ring.length; i < n; i++){
+    const a = ring[i], b = ring[(i + 1) % n];
+    area += (b[0] - a[0]) * (b[1] + a[1]);
+  }
+  if((area > 0) !== dir) ring.reverse();
+}
+function rewind(feat){
+  const g = feat.geometry;
+  if(!g) return feat;
+  if(g.type === 'Polygon') g.coordinates.forEach((r, i) => rewindRing(r, i === 0));
+  else if(g.type === 'MultiPolygon') g.coordinates.forEach(p => p.forEach((r, i) => rewindRing(r, i === 0)));
+  return feat;
+}
+
+const fmt = n => Math.round(n).toLocaleString();
+const fmtM = n => n >= 1e6 ? (n/1e6).toFixed(2) + 'M' : (n/1e3).toFixed(0) + 'k';
+
+// Huntington-Hill apportionment
+function huntingtonHill(units, totalSeats){
+  const keys = Object.keys(units).filter(k => units[k] > 0);
+  const seats = Object.fromEntries(keys.map(k => [k, 1]));
+  let rem = Math.max(0, totalSeats - keys.length);
+  for(let i = 0; i < rem; i++){
+    let bestK = null, bestP = -1;
+    for(const k of keys){
+      const s = seats[k];
+      const prio = units[k] / Math.sqrt(s * (s + 1));
+      if(prio > bestP){ bestP = prio; bestK = k; }
+    }
+    if(bestK) seats[bestK]++;
+  }
+  return seats;
+}
+
+let GEO = null;
+let activeScen = 'manifest_1848';
+let colorMode = 'pop';
+let houseMode = '435';
+let included = new Set();
+let sortKey = 'pop', sortDir = -1;
+let studioSnap = null;
+
+try {
+  const raw = localStorage.getItem('aae_studio_scenario');
+  if(raw) studioSnap = JSON.parse(raw);
+} catch {}
+
+function applyPreset(s){
+  activeScen = s;
+  document.querySelectorAll('#scenBar button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  included.clear();
+  GEO.features.forEach(f => {
+    const p = f.properties;
+    let inc = false;
+    if(s === 'us') inc = (p.c === 'US');
+    else if(s === 'mex_cession_back') inc = (p.c === 'US' && p.tag !== 'mex_cession');
+    else if(s === 'manifest_1848') inc = (p.c === 'US' || p.tag === 'north_mex' || p.tag === 'yucatan');
+    else if(s === 'annex_canada') inc = (p.c === 'US' || p.c === 'CA');
+    else if(s === 'super_union') inc = (p.c === 'US' || p.c === 'CA' || p.tag === 'north_mex' || p.tag === 'yucatan');
+    else if(s === 'full_na') inc = true;
+    if(inc) included.add(p.id);
+  });
+  update();
+}
+
+function computeModel(){
+  const mSun = +document.getElementById('mSun').value / 100;
+  const mNor = +document.getElementById('mNor').value / 100;
+  const mBor = +document.getElementById('mBor').value / 100;
+  document.getElementById('mSunVal').textContent = Math.round(mSun*100) + '%';
+  document.getElementById('mNorVal').textContent = Math.round(mNor*100) + '%';
+  document.getElementById('mBorVal').textContent = Math.round(mBor*100) + '%';
+
+  const rows = [];
+  let totalUnionBase = 0;
+
+  // Compute baseline (accounting for Mexican Cession partial cut on CO/WY when active)
+  GEO.features.forEach(f => {
+    const p = f.properties;
+    const isInc = included.has(p.id);
+    let basePop = p.pop;
+    if(activeScen === 'mex_cession_back' && p.tag === 'mex_cession_part'){
+      basePop = Math.round(p.pop * p.mc_keep);
+    }
+    if(isInc) totalUnionBase += basePop;
+    rows.push({ f, p, isInc, basePop, pop: basePop, delta: 0, deltaPct: 0, hs: 0, ev: 0 });
+  });
+
+  // Apply zero-sum borderless migration ONLY among included Union regions
+  const incRows = rows.filter(r => r.isInc);
+  if(mSun > 0 || mNor > 0 || mBor > 0){
+    const rawWeights = incRows.map(r => {
+      const m = r.p.mig || {};
+      // Pull score: positive attracts people, negative sends people
+      const pull = (m.sunbelt || 0) * mSun * 0.42 + (m.north_corr || 0) * mNor * 0.28 + (m.border || 0) * mBor * 0.34;
+      // Smaller newly annexed regions (e.g. Baja, Yucatán, Alberta) experience stronger relative boom
+      const factor = Math.max(0.65, 1 + pull);
+      return r.basePop * factor;
+    });
+    const wSum = rawWeights.reduce((a, b) => a + b, 0) || 1;
+    const scale = totalUnionBase / wSum;
+    incRows.forEach((r, idx) => {
+      r.pop = Math.round(rawWeights[idx] * scale);
+      r.delta = r.pop - r.basePop;
+      r.deltaPct = r.basePop ? (r.delta / r.basePop) : 0;
+    });
+  }
+
+  // Apportion House seats & Electoral Votes
+  const units = {};
+  incRows.forEach(r => { if(r.p.id !== 'US-DC') units[r.p.id] = r.pop; });
+  const houseTarget = houseMode === '435' ? 435 : Math.max(435, Math.round(totalUnionBase / 760000));
+  const seats = huntingtonHill(units, houseTarget);
+
+  let totalEV = 0, totalHS = 0;
+  incRows.forEach(r => {
+    if(r.p.id === 'US-DC'){ r.hs = 0; r.ev = 3; }
+    else { r.hs = seats[r.p.id] || 1; r.ev = r.hs + 2; }
+    totalEV += r.ev;
+    totalHS += r.hs;
+  });
+
+  return { rows, incRows, totalUnionBase, totalEV, totalHS };
+}
+
+let mapPaths = null;
+function update(){
+  const { rows, incRows, totalUnionBase, totalEV, totalHS } = computeModel();
+  const byId = Object.fromEntries(rows.map(r => [r.p.id, r]));
+
+  // KPIs
+  document.getElementById('kPop').textContent = fmtM(totalUnionBase);
+  document.getElementById('kPopSub').textContent = fmt(totalUnionBase) + ' people';
+  const cUS = incRows.filter(r => r.p.c === 'US').length;
+  const cCA = incRows.filter(r => r.p.c === 'CA').length;
+  const cMX = incRows.filter(r => r.p.c === 'MX').length;
+  document.getElementById('kCnt').textContent = incRows.length;
+  document.getElementById('kCntSub').textContent = `${cUS} US · ${cCA} CA · ${cMX} MX`;
+  document.getElementById('kEv').textContent = fmt(totalEV);
+  document.getElementById('kEvSub').textContent = `${Math.floor(totalEV/2)+1} to win · ${totalHS} House`;
+
+  const co = byId['US-CO'];
+  if(co && co.isInc){
+    document.getElementById('kCo').textContent = fmtM(co.pop);
+    document.getElementById('kCoSub').textContent = `${fmt(co.pop)} · ${co.ev} EV (${co.hs} House)`;
+  } else {
+    document.getElementById('kCo').textContent = 'Excluded';
+    document.getElementById('kCoSub').textContent = 'Not in Union';
+  }
+
+  // Color map
+  const popMax = Math.max(...incRows.map(r => r.pop), 1);
+  mapPaths
+    .classed('out', d => !byId[d.properties.id].isInc)
+    .attr('fill', d => {
+      const r = byId[d.properties.id];
+      if(!r.isInc) return null;
+      if(colorMode === 'pop'){
+        const t = Math.pow(r.pop / popMax, 0.36);
+        return d3.interpolateYlGnBu(0.15 + t * 0.8);
+      } else if(colorMode === 'mig'){
+        const pct = Math.max(-0.25, Math.min(0.40, r.deltaPct));
+        return pct >= 0 ? d3.interpolateRgb('#f3f1eb', '#1d8f5c')(pct / 0.35)
+                        : d3.interpolateRgb('#f3f1eb', '#b3201c')(-pct / 0.25);
+      } else {
+        const l = Math.max(-0.4, Math.min(0.4, r.p.lean));
+        return l >= 0 ? d3.interpolateRgb('#ebe9e2', '#2166ac')(l / 0.35)
+                      : d3.interpolateRgb('#ebe9e2', '#b3201c')(-l / 0.35);
+      }
+    });
+
+  // Table
+  const q = (document.getElementById('tblSearch').value || '').trim().toLowerCase();
+  const shown = incRows.filter(r => !q || r.p.n.toLowerCase().includes(q) || r.p.ab.toLowerCase().includes(q));
+  shown.sort((a, b) => {
+    const va = sortKey === 'n' ? a.p.n : a[sortKey];
+    const vb = sortKey === 'n' ? b.p.n : b[sortKey];
+    if(typeof va === 'string') return va.localeCompare(vb) * sortDir;
+    return (va - vb) * sortDir;
+  });
+
+  document.getElementById('tblBody').innerHTML = shown.map(r => {
+    const dCls = r.delta > 5000 ? 'pos' : (r.delta < -5000 ? 'neg' : '');
+    const dTxt = r.delta === 0 ? '—' : `${r.delta > 0 ? '+' : ''}${(r.deltaPct*100).toFixed(1)}%`;
+    return `<tr>
+      <td><span class="tag-c c-${r.p.c}">${r.p.c}</span><strong>${r.p.n}</strong></td>
+      <td style="text-align:right">${fmt(r.pop)}</td>
+      <td style="text-align:right" class="${dCls}">${dTxt}</td>
+      <td style="text-align:right"><strong>${r.ev}</strong></td>
+      <td style="text-align:right">${r.hs}</td>
+    </tr>`;
+  }).join('');
+
+  window._naById = byId;
+}
+
+// Show synced banner if user has an active Make Your Own Election scenario in localStorage
+if(studioSnap && studioSnap.states && studioSnap.added && studioSnap.added.length){
+  const coS = studioSnap.states.find(s => s.n === 'Colorado');
+  const coTxt = coS ? ` · <strong>Colorado:</strong> ${fmt(coS.pop)} people (${coS.ev} EV, ${coS.hs} House)` : '';
+  const b = document.getElementById('syncBanner');
+  b.className = 'sync-banner show';
+  b.innerHTML = `
+    <div><strong>Active Make Your Own Election (${studioSnap.year}) scenario:</strong> ${studioSnap.added.join(', ')}${coTxt}</div>
+    <a href="studio.html" style="font-weight:700;color:#157347;text-decoration:none">← Back to Make Your Own Election</a>
+  `;
+}
+
+// Wire controls
+document.querySelectorAll('#scenBar button').forEach(b => b.onclick = () => applyPreset(b.dataset.s));
+document.querySelectorAll('#colorBtns button').forEach(b => {
+  b.onclick = () => {
+    colorMode = b.dataset.c;
+    document.querySelectorAll('#colorBtns button').forEach(x => x.classList.toggle('on', x === b));
+    update();
+  };
+});
+document.querySelectorAll('#houseBtns button').forEach(b => {
+  b.onclick = () => {
+    houseMode = b.dataset.h;
+    document.querySelectorAll('#houseBtns button').forEach(x => x.classList.toggle('on', x === b));
+    update();
+  };
+});
+['mSun', 'mNor', 'mBor'].forEach(id => document.getElementById(id).addEventListener('input', update));
+document.getElementById('migZeroBtn').onclick = () => {
+  ['mSun', 'mNor', 'mBor'].forEach(id => document.getElementById(id).value = 0);
+  update();
+};
+document.getElementById('migHighBtn').onclick = () => {
+  document.getElementById('mSun').value = 85;
+  document.getElementById('mNor').value = 75;
+  document.getElementById('mBor').value = 80;
+  colorMode = 'mig';
+  document.querySelectorAll('#colorBtns button').forEach(x => x.classList.toggle('on', x.dataset.c === 'mig'));
+  update();
+};
+document.getElementById('tblSearch').addEventListener('input', update);
+document.querySelectorAll('table.pop-tbl th').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.k;
+    if(sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'n' ? 1 : -1; }
+    update();
+  };
+});
+
+// Load North America GeoJSON & render map
+d3.json('data/north_america.json').then(geo => {
+  geo.features = geo.features.map(rewind);
+  GEO = geo;
+
+  // Conic conformal projection framed tightly on contiguous North America + Alaska + Yucatán + Southern Canada
+  const proj = d3.geoConicConformal()
+    .parallels([24, 56])
+    .rotate([99, 0])
+    .center([0, 42])
+    .scale(630)
+    .translate([430, 355]);
+  const path = d3.geoPath(proj);
+
+  const svg = d3.select('#naMap');
+  const tip = document.getElementById('tip');
+  mapPaths = svg.append('g')
+    .selectAll('path')
+    .data(geo.features)
+    .join('path')
+    .attr('class', 'reg')
+    .attr('d', path)
+    .on('click', (ev, d) => {
+      const id = d.properties.id;
+      if(included.has(id)) included.delete(id); else included.add(id);
+      document.querySelectorAll('#scenBar button').forEach(b => b.classList.remove('on'));
+      update();
+    })
+    .on('mousemove', (ev, d) => {
+      const r = window._naById && window._naById[d.properties.id];
+      if(!r) return;
+      tip.style.display = 'block';
+      tip.innerHTML = r.isInc
+        ? `<strong>${r.p.n} (${r.p.c})</strong><br>Pop: ${fmt(r.pop)} ${r.delta ? `(${r.delta>0?'+':''}${(r.deltaPct*100).toFixed(1)}%)` : ''}<br>Electoral Votes: <strong>${r.ev}</strong> (${r.hs} House)<br>Est. Lean: ${r.p.lean>=0?'D+':'R+'}${Math.abs(r.p.lean*100).toFixed(0)}<br><span style="color:#c8c4bc;font-size:11px">Click to remove from Union</span>`
+        : `<strong>${r.p.n} (${r.p.c})</strong><br>Pop: ${fmt(r.basePop)}<br><span style="color:#c8c4bc;font-size:11px">Outside Union · Click to annex</span>`;
+      tip.style.left = Math.min(window.innerWidth - 265, ev.clientX + 14) + 'px';
+      tip.style.top = Math.min(window.innerHeight - 120, ev.clientY + 14) + 'px';
+    })
+    .on('mouseleave', () => { tip.style.display = 'none'; });
+
+  applyPreset('manifest_1848');
+});
+</script>
+</body>
+</html>

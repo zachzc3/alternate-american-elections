@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternate American Elections — Design a State</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c1b18'/><circle cx='11' cy='16' r='5' fill='%232166ac'/><circle cx='21' cy='11' r='4' fill='%231d8f5c'/><circle cx='21' cy='21' r='4' fill='%23d98a1c'/></svg>">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1c1b18;--muted:#6c6a63;--line:#e3dfd6;--soft:#f1eee7;--dem:#2166ac;--rep:#b3201c;--sel:#1d8f5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px 44px}
+nav.sections{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:14px 0 12px;border-bottom:1px solid var(--line);margin-bottom:18px;font-size:14px}
+nav.sections a{color:var(--muted);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;font-weight:500}
+nav.sections a:hover{color:var(--ink)}
+nav.sections a.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+header.hero{margin-bottom:16px}
+header.hero h1{margin:0 0 4px;font-size:26px;letter-spacing:-0.02em}
+header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,0.85fr);gap:18px;align-items:start}
+@media (max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card-title{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:0 0 10px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.sel-inp, .txt-inp{
+  border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 9px;font-size:13px;color:var(--ink)
+}
+.btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 11px;border-radius:7px;
+  font-size:12.5px;font-weight:600;cursor:pointer
+}
+.btn:hover{background:var(--soft)}
+.btn-primary{
+  width:100%;border:0;background:var(--ink);color:#fff;padding:10px 14px;border-radius:8px;
+  font-size:14px;font-weight:700;cursor:pointer;margin-top:8px
+}
+.btn-primary:hover{background:#333}
+.btn-primary:disabled{background:#b8b4aa;cursor:not-allowed}
+
+.map-frame{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#faf9f5}
+#mapSvg{width:100%;height:auto;display:block;user-select:none}
+.cty{stroke:#fff;stroke-width:.32;cursor:pointer;transition:fill .08s}
+.cty:hover{stroke:#1c1b18;stroke-width:1.1}
+.cty.picked{fill:var(--sel) !important;stroke:#0f5132;stroke-width:.75}
+.st-mesh{fill:none;stroke:#1c1b18;stroke-width:1.05;stroke-opacity:.55;pointer-events:none}
+.zoom-ctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}
+.zoom-ctl button{width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;font-weight:700;cursor:pointer}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat-box{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.stat-val{font-size:18px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+
+.vote-bar{height:18px;border-radius:5px;overflow:hidden;display:flex;background:#e8e4db;margin:6px 0 4px}
+.vote-seg{height:100%;transition:width .15s}
+.vote-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.field-row{display:grid;grid-template-columns:1fr 78px;gap:8px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.parent-list{font-size:12px;color:#3a3833;margin-top:6px;max-height:92px;overflow-y:auto}
+
+#tip{position:fixed;pointer-events:none;z-index:99;display:none;background:rgba(28,27,24,.95);color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="sections">
+    <a href="index.html">Alternate Timelines</a>
+    <a href="studio.html">Make Your Own Election</a>
+    <a class="on" href="designer.html">Design a State</a>
+    <a href="north_america.html">Populations &amp; Borders</a>
+    <a href="swing.html">Swingometer</a>
+    <a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a>
+  </nav>
+
+  <header class="hero">
+    <h1>Design a State (County Builder)</h1>
+    <p>Click or paint U.S. counties to carve out your own custom state—or load an existing state and add/remove counties. See its exact population, real 2024 votes, and Electoral Votes, then send it directly to <strong>Make Your Own Election</strong>.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <div class="toolbar">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div class="seg" id="modeBtns">
+            <button data-m="add" class="on">+ Add counties</button>
+            <button data-m="rem">− Remove</button>
+            <button data-m="pan">Pan / Zoom</button>
+          </div>
+          <select id="loadStateSel" class="sel-inp">
+            <option value="">Load all counties of a state…</option>
+          </select>
+          <select id="zoomStateSel" class="sel-inp">
+            <option value="">Zoom to state…</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" id="clearBtn">Clear selection</button>
+        </div>
+      </div>
+
+      <div class="map-frame">
+        <svg id="mapSvg" viewBox="0 0 975 610"></svg>
+        <div class="zoom-ctl">
+          <button id="zIn" title="Zoom in">+</button>
+          <button id="zOut" title="Zoom out">−</button>
+          <button id="zRst" title="Reset view">⌂</button>
+        </div>
+      </div>
+      <div class="hint">Tip: In <strong>+ Add</strong> or <strong>− Remove</strong> mode, click or hold &amp; drag across counties to paint. Switch to <strong>Pan / Zoom</strong> (or use scroll wheel + zoom buttons) to inspect closely. Counties are shaded by 2024 presidential lean; selected counties turn <strong style="color:var(--sel)">green</strong>.</div>
+    </section>
+
+    <aside class="card">
+      <div class="card-title">Your Custom State</div>
+      <div class="field-row">
+        <div class="field">
+          <label for="stName">State Name</label>
+          <input id="stName" class="txt-inp" style="width:100%" placeholder="e.g. Greater Jefferson" value="New State">
+        </div>
+        <div class="field">
+          <label for="stAbbr">Abbr</label>
+          <input id="stAbbr" class="txt-inp" style="width:100%" maxlength="3" value="NS">
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-lbl">Population</div>
+          <div class="stat-val" id="sPop">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Est. Electoral Votes</div>
+          <div class="stat-val" id="sEv">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Counties</div>
+          <div class="stat-val" id="sCnt">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">2024 Lean</div>
+          <div class="stat-val" id="sLean">—</div>
+        </div>
+      </div>
+
+      <div class="card-title" style="margin-top:4px">Real 2024 County Votes</div>
+      <div class="vote-bar">
+        <div class="vote-seg" id="vBarD" style="width:50%;background:var(--dem)"></div>
+        <div class="vote-seg" id="vBarR" style="width:50%;background:var(--rep)"></div>
+      </div>
+      <div class="vote-meta">
+        <span id="vTxtD">Harris: 0 (0%)</span>
+        <span id="vTxtR">Trump: 0 (0%)</span>
+      </div>
+
+      <div class="parent-list" id="parentList">No counties selected yet. Click counties on the map or load a state to begin.</div>
+
+      <button class="btn-primary" id="sendBtn" disabled>Send State to Make Your Own Election →</button>
+      <div class="hint">Sends your selected counties to <strong>Make Your Own Election (2024)</strong>, where it merges them into a state, subtracts them from parent states, and reapportions all 435 House seats. Clicking <strong>Reset</strong> there clears custom states too.</div>
+    </aside>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+function rewindRing(ring, dir){
+  let area = 0;
+  for(let i = 0, n = ring.length; i < n; i++){
+    const a = ring[i], b = ring[(i + 1) % n];
+    area += (b[0] - a[0]) * (b[1] + a[1]);
+  }
+  if((area > 0) !== dir) ring.reverse();
+}
+function rewind(feat){
+  const g = feat.geometry;
+  if(!g) return feat;
+  if(g.type === 'Polygon') g.coordinates.forEach((r, i) => rewindRing(r, i === 0));
+  else if(g.type === 'MultiPolygon') g.coordinates.forEach(p => p.forEach((r, i) => rewindRing(r, i === 0)));
+  return feat;
+}
+
+const fmt = n => Math.round(n).toLocaleString();
+let mode = 'add';
+let dragging = false;
+const selected = new Set(); // county FIPS strings
+let COUNTIES = [];
+let BY_FIPS = {};
+let STATE_LIST = [];
+
+const svg = d3.select('#mapSvg');
+const gRoot = svg.append('g');
+const proj = d3.geoAlbersUsa().scale(1280).translate([488, 305]);
+const geoPath = d3.geoPath(proj);
+
+const zoom = d3.zoom()
+  .scaleExtent([1, 14])
+  .filter(ev => ev.type === 'wheel' || ev.type === 'dblclick' || mode === 'pan')
+  .on('zoom', ev => gRoot.attr('transform', ev.transform));
+svg.call(zoom);
+
+document.getElementById('zIn').onclick = () => svg.transition().duration(220).call(zoom.scaleBy, 1.8);
+document.getElementById('zOut').onclick = () => svg.transition().duration(220).call(zoom.scaleBy, 0.56);
+document.getElementById('zRst').onclick = () => svg.transition().duration(260).call(zoom.transform, d3.zoomIdentity);
+
+document.getElementById('modeBtns').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    mode = b.dataset.m;
+    document.getElementById('modeBtns').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    svg.style('cursor', mode === 'pan' ? 'grab' : 'crosshair');
+  };
+});
+
+window.addEventListener('mouseup', () => { dragging = false; });
+
+function applyCountyAction(fips, el){
+  if(!fips) return;
+  if(mode === 'add') selected.add(fips);
+  else if(mode === 'rem') selected.delete(fips);
+  if(el) el.classList.toggle('picked', selected.has(fips));
+  updateStats();
+}
+
+function updateStats(){
+  let pop = 0, vR = 0, vD = 0, vT = 0;
+  const bySt = {};
+  selected.forEach(f => {
+    const c = BY_FIPS[f]; if(!c) return;
+    pop += c.pop; vR += c.R; vD += c.D; vT += c.T;
+    bySt[c.s] = (bySt[c.s] || 0) + 1;
+  });
+  document.getElementById('sPop').textContent = fmt(pop);
+  document.getElementById('sCnt').textContent = fmt(selected.size);
+  if(selected.size > 0){
+    const hs = Math.max(1, Math.round(pop / 761169));
+    document.getElementById('sEv').textContent = `${hs + 2} (${hs}s)`;
+  } else {
+    document.getElementById('sEv').textContent = '—';
+  }
+  const twoP = vR + vD;
+  if(twoP > 0){
+    const pD = vD / twoP * 100, pR = vR / twoP * 100;
+    const m = pD - pR;
+    const lEl = document.getElementById('sLean');
+    lEl.textContent = (m >= 0 ? 'D+' : 'R+') + Math.abs(m).toFixed(1);
+    lEl.style.color = m >= 0 ? 'var(--dem)' : 'var(--rep)';
+    document.getElementById('vBarD').style.width = pD.toFixed(1) + '%';
+    document.getElementById('vBarR').style.width = pR.toFixed(1) + '%';
+    document.getElementById('vTxtD').textContent = `Harris: ${fmt(vD)} (${pD.toFixed(1)}%)`;
+    document.getElementById('vTxtR').textContent = `Trump: ${fmt(vR)} (${pR.toFixed(1)}%)`;
+  } else {
+    document.getElementById('sLean').textContent = '—';
+    document.getElementById('sLean').style.color = 'var(--ink)';
+    document.getElementById('vBarD').style.width = '50%';
+    document.getElementById('vBarR').style.width = '50%';
+    document.getElementById('vTxtD').textContent = 'Harris: 0 (0%)';
+    document.getElementById('vTxtR').textContent = 'Trump: 0 (0%)';
+  }
+  const entries = Object.entries(bySt).sort((a, b) => b[1] - a[1]);
+  document.getElementById('parentList').innerHTML = entries.length
+    ? `<strong>From ${entries.length} state${entries.length>1?'s':''}:</strong> ` + entries.map(([s, n]) => `${s} (${n})`).join(', ')
+    : 'No counties selected yet. Click counties on the map or load a state to begin.';
+
+  document.getElementById('sendBtn').disabled = selected.size === 0;
+}
+
+function refreshClasses(){
+  gRoot.selectAll('path.cty').classed('picked', d => selected.has(d.properties.f));
+  updateStats();
+}
+
+document.getElementById('clearBtn').onclick = () => {
+  selected.clear();
+  refreshClasses();
+};
+
+document.getElementById('stName').addEventListener('input', e => {
+  const words = e.target.value.trim().split(/\s+/).filter(Boolean);
+  if(words.length >= 2) document.getElementById('stAbbr').value = (words[0][0] + words[1][0]).toUpperCase();
+  else if(words.length === 1) document.getElementById('stAbbr').value = words[0].slice(0, 2).toUpperCase();
+});
+
+document.getElementById('sendBtn').onclick = () => {
+  if(!selected.size) return;
+  const name = (document.getElementById('stName').value || '').trim() || 'Custom State';
+  const ab = (document.getElementById('stAbbr').value || '').trim().toUpperCase() || name.slice(0, 2).toUpperCase();
+  const payload = { id: 'custom_' + Date.now(), name, ab, fips: [...selected] };
+  localStorage.setItem('aae_pending_custom_state', JSON.stringify(payload));
+  window.location.href = 'studio.html#/2024';
+};
+
+Promise.all([
+  d3.json('data/h/2020.json'),
+  d3.json('data/results.json'),
+]).then(([h, res]) => {
+  const feats = topojson.feature(h.topo, h.topo.objects.c).features.map(rewind);
+  const stMesh = topojson.mesh(h.topo, h.topo.objects.s, (a, b) => a !== b);
+  const stFeats = topojson.feature(h.topo, h.topo.objects.s).features.map(rewind);
+
+  const statesSet = new Set();
+  feats.forEach(f => {
+    const p = f.properties || {};
+    const rc = res.counties[p.f] || {};
+    const rec = { f: p.f, n: p.n || '', s: p.s || '', pop: rc.pop || 0, R: rc.R || 0, D: rc.D || 0, T: rc.T || 0 };
+    if(p.f) BY_FIPS[p.f] = rec;
+    if(p.s) statesSet.add(p.s);
+  });
+  COUNTIES = feats;
+  STATE_LIST = [...statesSet].sort();
+
+  const loadSel = document.getElementById('loadStateSel');
+  const zoomSel = document.getElementById('zoomStateSel');
+  STATE_LIST.forEach(s => {
+    loadSel.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+    zoomSel.insertAdjacentHTML('beforeend', `<option value="${s}">${s}</option>`);
+  });
+
+  loadSel.onchange = () => {
+    const st = loadSel.value; if(!st) return;
+    COUNTIES.forEach(f => { if(f.properties.s === st && f.properties.f) selected.add(f.properties.f); });
+    document.getElementById('stName').value = `Greater ${st}`;
+    document.getElementById('stAbbr').value = st.slice(0, 2).toUpperCase();
+    loadSel.value = '';
+    refreshClasses();
+  };
+
+  zoomSel.onchange = () => {
+    const st = zoomSel.value; if(!st) return;
+    const sf = stFeats.find(x => x.properties.n === st);
+    if(sf){
+      const b = geoPath.bounds(sf);
+      const dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1];
+      const cx = (b[0][0] + b[1][0]) / 2, cy = (b[0][1] + b[1][1]) / 2;
+      const sc = Math.max(1.2, Math.min(9, 0.72 / Math.max(dx / 975, dy / 610)));
+      svg.transition().duration(420).call(zoom.transform, d3.zoomIdentity.translate(975/2 - sc*cx, 610/2 - sc*cy).scale(sc));
+    }
+    zoomSel.value = '';
+  };
+
+  const tip = document.getElementById('tip');
+  gRoot.selectAll('path.cty')
+    .data(feats)
+    .join('path')
+    .attr('class', 'cty')
+    .attr('d', geoPath)
+    .attr('fill', d => {
+      const c = BY_FIPS[d.properties.f];
+      if(!c || (c.R + c.D) === 0) return '#e5e2d9';
+      const m = (c.D - c.R) / (c.D + c.R);
+      return m >= 0 ? d3.interpolateRgb('#e8eff7', '#4a80bd')(Math.min(1, Math.abs(m) * 1.6))
+                    : d3.interpolateRgb('#f8e8e7', '#cc5652')(Math.min(1, Math.abs(m) * 1.6));
+    })
+    .on('mousedown', function(ev, d){
+      if(mode === 'pan') return;
+      ev.preventDefault();
+      dragging = true;
+      applyCountyAction(d.properties.f, this);
+    })
+    .on('mouseenter', function(ev, d){
+      if(dragging && mode !== 'pan') applyCountyAction(d.properties.f, this);
+    })
+    .on('mousemove', (ev, d) => {
+      const c = BY_FIPS[d.properties.f];
+      if(!c) return;
+      const m = (c.R + c.D) ? ((c.D - c.R) / (c.D + c.R) * 100) : 0;
+      tip.style.display = 'block';
+      tip.innerHTML = `<strong>${c.n}, ${c.s}</strong><br>Pop: ${fmt(c.pop)} · 2024: ${m >= 0 ? 'D+' : 'R+'}${Math.abs(m).toFixed(1)}`;
+      tip.style.left = Math.min(window.innerWidth - 220, ev.clientX + 12) + 'px';
+      tip.style.top = Math.min(window.innerHeight - 80, ev.clientY + 12) + 'px';
+    })
+    .on('mouseleave', () => { tip.style.display = 'none'; });
+
+  gRoot.append('path').datum(stMesh).attr('class', 'st-mesh').attr('d', geoPath);
+});
+</script>
+</body>
+</html>

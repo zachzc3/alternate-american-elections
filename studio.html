@@ -146,7 +146,7 @@ footer li{margin:3px 0}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="index.html">Alternate Timelines</a><a class="on" href="studio.html">Make Your Own Election</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <nav class="sections"><a href="index.html">Alternate Timelines</a><a class="on" href="studio.html">Make Your Own Election</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
   <h1 id="h1">Make Your Own Election</h1>
   <div class="sub">Start from any real election, 1788–2024, with that year's states, electoral votes and House seats, then change it: recolor states, add parties, split electoral votes, and settle a deadlock in the House and Senate. Your edits are saved in this browser, one map per year.</div>
 </header>
@@ -372,8 +372,15 @@ function detailsCard() {
 }
 let detailsOpen = false;
 function resetBtn() {
-  const b = document.createElement("button"); b.className = "reset-btn"; b.textContent = `Reset to the real ${Y.y === 1788 ? "1788–89" : Y.y} result`;
-  b.addEventListener("click", () => { S = defaults(); save(); go(Y.y); });
+  const b = document.createElement("button"); b.className = "reset-btn"; b.textContent = `Reset to the real ${Y.y === 1788 ? "1788–89" : Y.y} result (clears added states)`;
+  b.addEventListener("click", () => {
+    try {
+      localStorage.removeItem("aae_pending_custom_state");
+      localStorage.removeItem("aae_studio_scenario");
+      localStorage.removeItem(KEY(Y.y));
+    } catch {}
+    go(Y.y);
+  });
   return b;
 }
 function card(title, html) { const el = document.createElement("div"); el.className = "card"; el.innerHTML = (title ? `<h3>${title}</h3>` : "") + (html || ""); return el; }
@@ -448,7 +455,9 @@ function mapView(C) {
     } else if (f.c && isFinite(f.c[0]) && f.c[0] > 600) small.push(f);
     else if (f.c && isFinite(f.c[0])) {
       const fill = fillOf(f.n) || "#ccc";
-      lab.append("text").attr("class", "ev-label" + (fill.startsWith("var") || textDark(fill) ? " dark" : "")).attr("x", f.c[0]).attr("y", f.c[1] + 4).style("font-size", "11px").text(evOf(f.n));
+      const LABEL_OFF = {Florida: [26, 12], Louisiana: [-12, -3], Michigan: [10, 14]};
+      const off = LABEL_OFF[f.n] || [0, 0];
+      lab.append("text").attr("class", "ev-label" + (fill.startsWith("var") || textDark(fill) ? " dark" : "")).attr("x", f.c[0] + off[0]).attr("y", f.c[1] + 4 + off[1]).style("font-size", "11px").text(evOf(f.n));
     }
   }
   small.sort((a, b) => a.c[1] - b.c[1]);
@@ -628,7 +637,7 @@ async function countyData(y) {   // {geoms: [{s, n, v, g, pop}], topo, st: {stat
   const geoms = h.topo.objects.c.geometries.map(g => {
     const p = g.properties || {}; let v = p.v; const rc = res && res.counties[p.f];
     if (res) v = rc ? [rc.R, rc.D, Math.max(0, rc.T - rc.R - rc.D)] : null;
-    return {s: (p.s || "").replace(/ Territory$/, ""), n: p.n || "", v, g, pop: rc ? rc.pop : 0};
+    return {s: (p.s || "").replace(/ Territory$/, ""), n: p.n || "", f: p.f || "", v, g, pop: rc ? rc.pop : 0};
   });
   const st = {}, pop = {};
   geoms.forEach(x => {
@@ -646,7 +655,7 @@ function censusPops(cy) {   // census population of every state on this year's m
   if (!Y.byName.Maine && t.Maine) { t.Massachusetts = (t.Massachusetts || 0) + t.Maine; delete t.Maine; }
   return t;
 }
-function newName(e) { return e.type === "island" ? (ISLANDS.find(x => x.id === e.id) || {}).n : e.type === "terr" ? e.id : (PROPOSED.find(x => x.id === e.id) || {}).n; }
+function newName(e) { return e.type === "custom" ? e.name : e.type === "island" ? (ISLANDS.find(x => x.id === e.id) || {}).n : e.type === "terr" ? e.id : (PROPOSED.find(x => x.id === e.id) || {}).n; }
 const albers48 = d3.geoAlbers().scale(1300).translate([487.5, 305]);   // the lower-48 part of the map's projection, unclipped (Cuba, Baja)
 const INSETS = {GU: [380, 616], MP: [436, 616], AS: [492, 616], PR: [560, 616], VI: [640, 616]};   // boxes for faraway islands
 function islandFeat(def) {
@@ -660,7 +669,10 @@ function islandFeat(def) {
 }
 async function applyNew() {
   Y.seatChanges = null;
-  if (!S.newStates || !S.newStates.length) return;
+  if (!S.newStates || !S.newStates.length) {
+    try { localStorage.removeItem("aae_studio_scenario"); } catch {}
+    return;
+  }
   const cd = await countyData(Y.y);
   if (!POP) POP = await d3.json("data/studio/pop.json" + DV).catch(() => ({}));
   if (!ISLAND_GEO) ISLAND_GEO = await d3.json("data/studio/islands.json" + DV).catch(() => ({}));
@@ -692,6 +704,38 @@ async function applyNew() {
       row = r0 || {n: e.id, ab: null, win: -1, sen: null};
       Object.assign(row, {kind: "S", voted: true, isNew: true});
       info.about = `${bn} was a territory in ${Y.y}, so it had no presidential vote. Paint it yourself.`;
+    } else if (e.type === "custom") {
+      const fipsSet = new Set(e.fips || []);
+      const pick = cd.geoms.filter(x => fipsSet.has(x.f) && !used.has(x));
+      if (!pick.length) { e.missing = true; continue; }
+      e.missing = false;
+      const v = Y.c.map(() => 0); pick.forEach(x => (x.v || []).forEach((a, i) => v[i] += a || 0));
+      const parents = [...new Set(pick.map(x => x.s))].filter(s => Y.byName[s] && Y.byName[s].kind === "S" && !gone.has(s));
+      for (const s of parents) {
+        const mine = pick.filter(x => x.s === s), left = unused(s);
+        const whole = !left.length || mine.length === left.length;
+        const size = arr => cd.pop[s] ? d3.sum(arr, x => x.pop) : d3.sum(arr, x => d3.sum(x.v || [])) || arr.length;
+        const share = whole ? 1 : size(left) ? size(mine) / size(left) : 0;
+        const moved = (scen[s] || 0) * share; pop += moved;
+        mine.forEach(x => used.add(x));
+        if (whole) { gone.add(s); delete scen[s]; } else if (scen[s]) scen[s] -= moved;
+      }
+      row = {n: e.name, ab: e.ab || e.name.slice(0, 2).toUpperCase(), kind: "S", win: leaderOf(v), voted: true, sen: null, isNew: true};
+      info.about = `Custom designed state (${pick.length} counties from ${parents.join(", ")}).`; info.votes = d3.sum(v) ? v : null; info.parents = parents; info.prop = true;
+      const geo = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))})), big = biggest(geo), d = geoPath(geo);
+      if (d) feat = {n: e.name, d, c: geoPath.centroid(big), a: geoPath.area(big), isNew: true};
+      parents.filter(s => !gone.has(s)).forEach(s => {
+        const rest = unused(s);
+        if (!rest.length) return;
+        const rg = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))})), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
+        if (f && geoPath(rg)) Object.assign(f, {d: geoPath(rg), c: geoPath.centroid(rb), a: geoPath.area(rb)});
+        const left = Y.c.map((c, i) => d3.sum(rest, x => (x.v || [])[i] || 0));
+        if (e.init && d3.sum(left)) {
+          const w = partyForIdx(leaderOf(left)), was = S.assign[s] && S.assign[s].party;
+          e.parentWas = e.parentWas || {};
+          if (w && w !== was) { e.parentWas[s] = was || null; S.assign[s] = {party: w, strength: "safe"}; S.house[s] = w; }
+        }
+      });
     } else {
       const pick = proposalCounties(def, cd.geoms, cd.topo).filter(x => !used.has(x));
       if (!pick.length) { if (!def.sub) e.missing = true; continue; }
@@ -750,7 +794,21 @@ async function applyNew() {
     }
   }
   S.newStates.forEach(e => delete e.init);
-  Y.seatChanges = changes; Y.absorbed = [...gone];
+  Y.seatChanges = changes; Y.absorbed = [...gone]; Y.scenPop = scen;
+  try {
+    const snap = {
+      year: Y.y,
+      added: (S.newStates || []).map(newName).filter(Boolean),
+      absorbed: [...gone],
+      states: Y.rows.filter(r => r.kind === "S" || r.kind === "D").map(r => ({
+        n: r.n, ab: r.ab, ev: r.ev, hs: r.hs,
+        pop: Math.round(scen[r.n] != null ? scen[r.n] : (cpop[r.n] || 0)),
+        basePop: Math.round(cpop[r.n] || 0),
+        isNew: !!r.isNew
+      }))
+    };
+    localStorage.setItem("aae_studio_scenario", JSON.stringify(snap));
+  } catch {}
   save();
 }
 async function addNewState(type, id) {
@@ -969,6 +1027,18 @@ async function go(y) {   // also rebuilds the year after a state is added or rem
   if (!IDX.some(e => e.y === y)) y = 2024;
   await loadYear(y);
   S = loadSaved(y) || defaults();
+  try {
+    const pend = localStorage.getItem("aae_pending_custom_state");
+    if (pend) {
+      localStorage.removeItem("aae_pending_custom_state");
+      const cs = JSON.parse(pend);
+      if (cs && cs.name && Array.isArray(cs.fips) && cs.fips.length) {
+        S.newStates = (S.newStates || []).filter(e => e.id !== cs.id && newName(e) !== cs.name);
+        S.newStates.push({type: "custom", id: cs.id || ("c_" + Date.now()), name: cs.name, ab: cs.ab || cs.name.slice(0,2).toUpperCase(), fips: cs.fips, init: true});
+        save();
+      }
+    }
+  } catch {}
   await applyNew();
   sel = null;
   yearControl(); render();
