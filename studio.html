@@ -143,18 +143,21 @@ footer{max-width:1500px;margin:0 auto;padding:0 24px 40px;color:var(--muted);fon
 footer h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
 footer li{margin:3px 0}
 </style>
+<link rel="stylesheet" href="elections.css">
 </head>
-<body>
+<body class="election">
 <header class="top">
-  <nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
+  <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a aria-current="page" class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
   <h1 id="h1">Make Your Own Election</h1>
-  <div class="sub">Start from any real election, 1788–2024, with that year's states, electoral votes and House seats, then change it: recolor states, add parties, split electoral votes, and settle a deadlock in the House and Senate. Your edits are saved in this browser, one map per year.</div>
+  <div class="sub">Choose an election from 1788 to 2024. Paint states, split electoral votes or add a party. Each year saves separately in this browser.</div>
 </header>
 <div class="wrap">
   <div class="bar">
     <div class="yearctl" id="yearctl"></div>
     <div class="tabs" id="tabs"><button data-t="president">President</button><button data-t="house">House</button><button data-t="senate">Senate</button></div>
   </div>
+  <div class="jump"><a href="#left">Paint tools ↓</a><a href="#center">Election map ↓</a><a href="#right">State details ↓</a></div>
   <div class="grid3"><div class="col" id="left"></div><div class="col" id="center"></div><div class="col" id="right"></div></div>
 </div>
 <footer>
