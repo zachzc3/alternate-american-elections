@@ -4,11 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Timeline Explorer • Alternate American Elections</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="timeline.css" />
     <script>
       if (new URLSearchParams(location.search).has("timeline"))
         location.replace("simulator.html" + location.search + location.hash);
     </script>
+    <link rel="stylesheet" href="population.css" />
   </head>
   <body>
     <header>
@@ -45,6 +47,7 @@
           </p>
         </div>
         <div class="actions">
+          <button id="population">Population</button>
           <button id="compare">⇄　Compare</button
           ><button class="primary" id="create">＋　New branch</button>
         </div>
@@ -109,6 +112,9 @@
       <div id="pair"></div>
     </dialog>
     <script src="isthmus.js?v=islands"></script>
-    <script src="timeline.js?v=seven"></script>
+    <script src="timeline.js?v=population"></script>
+    <dialog id="populationLab" aria-labelledby="labTitle"></dialog>
+    <script src="proposed.js"></script>
+    <script src="population.js"></script>
   </body>
 </html>

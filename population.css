@@ -1,0 +1,199 @@
+#populationLab {
+  width: min(1180px, 97vw);
+  height: 93dvh;
+  max-height: none;
+  padding: 0;
+  background: #f4f6f8;
+}
+.labHead {
+  position: sticky;
+  top: 0;
+  background: #132942;
+  color: white;
+  z-index: 4;
+  padding: 15px 24px;
+}
+.labHead button {
+  color: #132942;
+}
+.labHead .kicker {
+  color: #ffda8f;
+  margin: 0 0 4px;
+}
+.labGrid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 18px;
+}
+#populationLab section,
+.settings,
+.metrics > div {
+  background: white;
+  border: 1px solid #dae2eb;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+#populationLab section {
+  margin-top: 14px;
+}
+#populationLab h3 {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+#populationLab p {
+  font-size: 13px;
+  margin: 10px 0;
+}
+#populationLab small {
+  line-height: 1.5;
+}
+#populationLab a {
+  color: #175bae;
+  text-decoration: underline;
+}
+#populationLab .use {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 7px;
+  color: white;
+  background: #10766d;
+  text-decoration: none;
+  font-weight: 600;
+}
+.settings {
+  position: sticky;
+  top: 100px;
+  max-height: calc(93dvh - 120px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.settings label {
+  font-weight: 600;
+  font-size: 13px;
+  display: block;
+  margin: 8px 0;
+}
+.settings select {
+  width: 100%;
+  margin-top: 5px;
+}
+#knobs input {
+  width: 75%;
+  padding: 0;
+  margin: 8px 0;
+  display: inline-block;
+  vertical-align: middle;
+  accent-color: #10766d;
+}
+#knobs label {
+  border-top: 1px solid #e5e9ec;
+  padding-top: 10px;
+}
+#knobs output {
+  display: inline-block;
+  text-align: right;
+  width: 25%;
+  color: #10766d;
+}
+.levels,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.levels button {
+  padding: 8px 3px;
+}
+.levels [aria-pressed="true"] {
+  background: #163452;
+  color: white;
+}
+.metrics > div {
+  font-size: 12px;
+  font-weight: 600;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 26px);
+  color: #10766d;
+}
+.metrics small {
+  font-weight: 400;
+}
+#populationLab summary {
+  color: #234f79;
+  cursor: pointer;
+  font-weight: 650;
+  padding: 10px 0;
+}
+.scroll {
+  overflow: auto;
+  max-height: 350px;
+}
+#populationLab table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#populationLab th,
+#populationLab td {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 1px solid #e7edf1;
+}
+#populationLab th {
+  position: sticky;
+  top: 0;
+  background: #edf3f7;
+}
+#populationLab :is(th, td):first-child {
+  text-align: left;
+}
+#populationLab svg {
+  width: 100%;
+  font-size: 12px;
+  display: block;
+}
+@media (max-width: 850px) {
+  .labGrid {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  .settings {
+    position: static;
+    max-height: 42dvh;
+  }
+  .labHead {
+    padding: 12px;
+  }
+  .labHead h2 {
+    font-size: 21px;
+  }
+  .metrics {
+    gap: 4px;
+  }
+  .metrics > div,
+  #populationLab section {
+    padding: 8px;
+  }
+  .metrics strong {
+    font-size: 16px;
+  }
+  .metrics small {
+    font-size: 10px;
+  }
+  #populationLab table {
+    font-size: 12px;
+  }
+  #populationLab th,
+  #populationLab td {
+    padding: 6px 3px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
