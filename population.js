@@ -44,7 +44,7 @@ const PopulationLab = (() => {
   const percent = (x) => (100 * x).toFixed(1) + "%";
   const signed = (x) => (x > 0 ? "+" : "") + fmt(x);
   const lab = $("populationLab");
-  let census, land, scenario, params;
+  let census, land, scenario, params, swing, stateEconomics;
   const fields = {
     free: ["Voluntary Black migration & descendants", 5, 100, 5, "%"],
     labor: ["Additional labor migration & descendants", 0, 150, 5, "%"],
@@ -381,6 +381,7 @@ const PopulationLab = (() => {
      signed(m.southern - m.southTotal) + " vs. original",
    ],
  ])}
+ ${replay ? '<section id="electionLab"></section>' : "<section>Election comparisons require the 50 states and DC. See representation below for these borders.</section>"}
  <section><h3>Population over time</h3>
  <small><b style="color:#a46d15">━ Census</b>　<b style="color:#10766d">━ Scenario</b> · National trend on original U.S. borders</small>
  ${chart(m)}
@@ -429,6 +430,17 @@ const PopulationLab = (() => {
    ]),
  )}
  </section>`;
+    if (replay)
+      ElectionLab(
+        m.rows,
+        census,
+        swing,
+        stateEconomics,
+        params,
+        south,
+        table,
+        elections,
+      );
     if (replay)
       $("toSwing").href =
         "swing.html?allocation=" +
@@ -494,10 +506,13 @@ const PopulationLab = (() => {
       '<button class="close" onclick="this.closest(\'dialog\').close()">Close</button><p>Loading census counts…</p>';
     try {
       if (!census) {
-        const [rows, geo] = await Promise.all(
-          ["data/census2020.json", "data/north_america.json"].map((url) =>
-            fetch(url).then((r) => r.json()),
-          ),
+        const [rows, geo, votes, economics] = await Promise.all(
+          [
+            "data/census2020.json",
+            "data/north_america.json",
+            "data/swing.json",
+            "data/economy.json",
+          ].map((url) => fetch(url).then((r) => r.json())),
         );
         land = geo.features.concat(extraGeography).map(({ properties: p }) => ({
           id: p.id,
@@ -513,6 +528,8 @@ const PopulationLab = (() => {
           { id: "PHL", name: "Philippines", pop: 109035343 },
           { id: "PRI", name: "Puerto Rico", pop: 3285874 },
         );
+        swing = votes;
+        stateEconomics = economics;
         census = rows;
       }
       lab.innerHTML = `<div class="labHead"><button class="close" onclick="this.closest('dialog').close()">Close</button><div class="kicker">1790 – 2020　/　Scenario model</div><h2 id="labTitle">Population & economy</h2></div>
