@@ -48,7 +48,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 #mapSvg{width:100%;height:auto;display:block;user-select:none}
 .cty{stroke:#fff;stroke-width:.32;cursor:pointer;transition:fill .08s}
 .cty:hover{stroke:#1c1b18;stroke-width:1.1}
-.cty.picked{fill:var(--sel) !important;stroke:#0f5132;stroke-width:.75}
+.cty.picked{stroke:#0f5132;stroke-width:.75}
 .st-mesh{fill:none;stroke:#1c1b18;stroke-width:1.05;stroke-opacity:.55;pointer-events:none}
 .zoom-ctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}
 .zoom-ctl button{width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:6px;font-weight:700;cursor:pointer}
@@ -70,14 +70,17 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 
 #tip{position:fixed;pointer-events:none;z-index:99;display:none;background:rgba(28,27,24,.95);color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 </style>
+<link rel="stylesheet" href="builder.css">
+<script src="proposed.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <nav class="sections"><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a class="on" href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <button class="btn" id="menu">☰　AAE · Elections</button><nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a class="on" href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
 
   <header class="hero">
-    <h1>Design a State (County Builder)</h1>
-    <p>Click or paint U.S. counties to carve out your own custom state—or load an existing state and add/remove counties. See its exact population, real 2024 votes, and Electoral Votes, then send it directly to <strong>Make Your Own Election</strong>.</p>
+    <div><h1>Design a State</h1><p>Paint counties or start with a preset. See how the election changes.</p></div>
+    <div class="row"><select class="sel-inp" aria-label="Start with a preset" id="preset"><option value="">Explore presets</option></select>
+    <button class="btn" id="files">My designs</button><button class="btn accent" id="share">Share</button></div>
   </header>
 
   <div class="grid">
@@ -89,18 +92,18 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
             <button data-m="rem">− Remove</button>
             <button data-m="pan">Pan / Zoom</button>
           </div>
-          <select id="loadStateSel" class="sel-inp">
-            <option value="">Load all counties of a state…</option>
-          </select>
-          <select id="zoomStateSel" class="sel-inp">
-            <option value="">Zoom to state…</option>
-          </select>
+          <button class="btn" id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+          <button class="btn" id="redo" title="Redo (Ctrl+Shift+Z)" disabled>↷ Redo</button>
+          <button class="btn" id="clearBtn">Clear</button>
         </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn" id="clearBtn">Clear selection</button>
-        </div>
+        <button class="btn" id="full">⛶ Expand</button>
       </div>
-
+      <div class="row find">
+        <input class="txt-inp" id="search" list="places" placeholder="Find a county or state…" aria-label="Find a county or state"><datalist id="places"></datalist>
+        <button id="addFound" class="btn">+ Add</button>
+        <select id="loadStateSel" aria-label="Add state" class="sel-inp"><option value="">Add state…</option></select>
+        <select id="zoomStateSel" aria-label="Zoom to state" class="sel-inp"><option value="">Zoom to…</option></select>
+      </div>
       <div class="map-frame">
         <svg id="mapSvg" viewBox="0 0 975 610"></svg>
         <div class="zoom-ctl">
@@ -109,15 +112,18 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
           <button id="zRst" title="Reset view">⌂</button>
         </div>
       </div>
-      <div class="hint">Tip: In <strong>+ Add</strong> or <strong>− Remove</strong> mode, click or hold &amp; drag across counties to paint. Switch to <strong>Pan / Zoom</strong> (or use scroll wheel + zoom buttons) to inspect closely. Counties are shaded by 2024 presidential lean; selected counties turn <strong style="color:var(--sel)">green</strong>.</div>
+      <div class="row legend"><span>2024 · D+60</span><i></i>R+60 <b>▧ Selected</b>
+      <label><input type="checkbox" id="borders" checked> Borders</label>
+      <label><input type="checkbox" id="labels"> Names at 4×</label></div>
+      <div class="hint">Drag to paint · Pan mode to pinch or move · Keys A / R / P</div>
     </section>
-
     <aside class="card">
-      <div class="card-title">Your Custom State</div>
+      <button id="sheet">State details</button>
+      <div class="card-title">Your custom state</div>
       <div class="field-row">
         <div class="field">
           <label for="stName">State Name</label>
-          <input id="stName" class="txt-inp" style="width:100%" placeholder="e.g. Greater Jefferson" value="New State">
+          <input maxlength="48" id="stName" class="txt-inp" style="width:100%" placeholder="e.g. Greater Jefferson" value="New State">
         </div>
         <div class="field">
           <label for="stAbbr">Abbr</label>
@@ -144,10 +150,10 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
         </div>
       </div>
 
-      <div class="card-title" style="margin-top:4px">Real 2024 County Votes</div>
+      <div class="card-title" style="margin-top:4px">2024 · Two-party vote</div>
       <div class="vote-bar">
-        <div class="vote-seg" id="vBarD" style="width:50%;background:var(--dem)"></div>
-        <div class="vote-seg" id="vBarR" style="width:50%;background:var(--rep)"></div>
+        <div class="vote-seg" id="vBarD" style="width:0%;background:var(--dem)"></div>
+        <div class="vote-seg" id="vBarR" style="width:0%;background:var(--rep)"></div>
       </div>
       <div class="vote-meta">
         <span id="vTxtD">Harris: 0 (0%)</span>
@@ -156,13 +162,22 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 
       <div class="parent-list" id="parentList">No counties selected yet. Click counties on the map or load a state to begin.</div>
 
-      <button class="btn-primary" id="sendBtn" disabled>Send State to Make Your Own Election →</button>
+      <div id="summary"></div>
+      <details><summary>Presidential trends</summary><div id="trend"></div></details>
+      <details><summary>National impact</summary><label>Custom Senate seats <select id="sen" class="sel-inp"><option value="">Follow winner</option><option value="2">2 Democratic</option><option value="1">Split</option><option value="0">2 Republican</option></select></label><div id="impact"></div></details>
+      <details><summary>How estimates work</summary>We divide 435 House seats by Huntington–Hill using the site's county populations, then add two electors per state. DC retains three if separate. This model can differ from official census allocations and the election editor, which preserves district rules. We compare two winner-take-all maps, including Maine and Nebraska. Senate projections assign both seats by presidential winner unless overridden. Ties stay unassigned.</details>
+      <button class="btn-primary" id="sendBtn" disabled>Open in Election Studio →</button>
       <div class="hint">Sends your selected counties to <strong>Make Your Own Election (2024)</strong>, where it merges them into a state, subtracts them from parent states, and reapportions all 435 House seats. Clicking <strong>Reset</strong> there clears custom states too.</div>
     </aside>
   </div>
 </div>
+<dialog id="library"><form method="dialog"><button class="btn" style="float:right">Close</button></form><h2>My designs</h2>
+<button class="btn" id="save">Save in browser</button><div id="saved"></div>
+<h3>Export design</h3><div class="row"><button class="btn" id="json">JSON</button><button class="btn" id="png">PNG</button><button class="btn" id="vector">SVG</button></div>
+<h3>Import JSON</h3><input type="file" id="upload" accept=".json"></dialog>
 <div id="tip"></div>
 
+<script src="builder.js"></script>
 <script>
 function rewindRing(ring, dir){
   let area = 0;
@@ -182,7 +197,6 @@ function rewind(feat){
 
 const fmt = n => Math.round(n).toLocaleString();
 let mode = 'add';
-let dragging = false;
 const selected = new Set(); // county FIPS strings
 let COUNTIES = [];
 let BY_FIPS = {};
@@ -196,7 +210,7 @@ const geoPath = d3.geoPath(proj);
 const zoom = d3.zoom()
   .scaleExtent([1, 14])
   .filter(ev => ev.type === 'wheel' || ev.type === 'dblclick' || mode === 'pan')
-  .on('zoom', ev => gRoot.attr('transform', ev.transform));
+  .on('zoom', ev => {gRoot.attr('transform', ev.transform);showNames(ev.transform.k)});
 svg.call(zoom);
 
 document.getElementById('zIn').onclick = () => svg.transition().duration(220).call(zoom.scaleBy, 1.8);
@@ -211,32 +225,18 @@ document.getElementById('modeBtns').querySelectorAll('button').forEach(b => {
   };
 });
 
-window.addEventListener('mouseup', () => { dragging = false; });
 
-function applyCountyAction(fips, el){
-  if(!fips) return;
-  if(mode === 'add') selected.add(fips);
-  else if(mode === 'rem') selected.delete(fips);
-  if(el) el.classList.toggle('picked', selected.has(fips));
-  updateStats();
-}
 
 function updateStats(){
-  let pop = 0, vR = 0, vD = 0, vT = 0;
+  const data=selectionTotals(), {pop,R:vR,D:vD}=data;
   const bySt = {};
   selected.forEach(f => {
     const c = BY_FIPS[f]; if(!c) return;
-    pop += c.pop; vR += c.R; vD += c.D; vT += c.T;
+
     bySt[c.s] = (bySt[c.s] || 0) + 1;
   });
   document.getElementById('sPop').textContent = fmt(pop);
   document.getElementById('sCnt').textContent = fmt(selected.size);
-  if(selected.size > 0){
-    const hs = Math.max(1, Math.round(pop / 761169));
-    document.getElementById('sEv').textContent = `${hs + 2} (${hs}s)`;
-  } else {
-    document.getElementById('sEv').textContent = '—';
-  }
   const twoP = vR + vD;
   if(twoP > 0){
     const pD = vD / twoP * 100, pR = vR / twoP * 100;
@@ -251,17 +251,18 @@ function updateStats(){
   } else {
     document.getElementById('sLean').textContent = '—';
     document.getElementById('sLean').style.color = 'var(--ink)';
-    document.getElementById('vBarD').style.width = '50%';
-    document.getElementById('vBarR').style.width = '50%';
+    document.getElementById('vBarD').style.width = '0%';
+    document.getElementById('vBarR').style.width = '0%';
     document.getElementById('vTxtD').textContent = 'Harris: 0 (0%)';
     document.getElementById('vTxtR').textContent = 'Trump: 0 (0%)';
   }
+  analyze(data);
   const entries = Object.entries(bySt).sort((a, b) => b[1] - a[1]);
   document.getElementById('parentList').innerHTML = entries.length
     ? `<strong>From ${entries.length} state${entries.length>1?'s':''}:</strong> ` + entries.map(([s, n]) => `${s} (${n})`).join(', ')
     : 'No counties selected yet. Click counties on the map or load a state to begin.';
 
-  document.getElementById('sendBtn').disabled = selected.size === 0;
+
 }
 
 function refreshClasses(){
@@ -270,7 +271,7 @@ function refreshClasses(){
 }
 
 document.getElementById('clearBtn').onclick = () => {
-  selected.clear();
+  remember(); selected.clear();
   refreshClasses();
 };
 
@@ -284,6 +285,7 @@ document.getElementById('sendBtn').onclick = () => {
   if(!selected.size) return;
   const name = (document.getElementById('stName').value || '').trim() || 'Custom State';
   const ab = (document.getElementById('stAbbr').value || '').trim().toUpperCase() || name.slice(0, 2).toUpperCase();
+  if(!validName(name,ab)||STATE_LIST.includes(name))return alert('Use a unique state name and a letter abbreviation.');
   const payload = { id: 'custom_' + Date.now(), name, ab, fips: [...selected] };
   localStorage.setItem('aae_pending_custom_state', JSON.stringify(payload));
   window.location.href = 'studio.html#/2024';
@@ -317,9 +319,9 @@ Promise.all([
 
   loadSel.onchange = () => {
     const st = loadSel.value; if(!st) return;
-    COUNTIES.forEach(f => { if(f.properties.s === st && f.properties.f) selected.add(f.properties.f); });
+    remember(); COUNTIES.forEach(f => { if(f.properties.s === st && f.properties.f) selected.add(f.properties.f); });
     document.getElementById('stName').value = `Greater ${st}`;
-    document.getElementById('stAbbr').value = st.slice(0, 2).toUpperCase();
+    document.getElementById('stAbbr').value = res.states[groups.get(st)[0].f.slice(0,2)].po;
     loadSel.value = '';
     refreshClasses();
   };
@@ -350,28 +352,21 @@ Promise.all([
       return m >= 0 ? d3.interpolateRgb('#e8eff7', '#4a80bd')(Math.min(1, Math.abs(m) * 1.6))
                     : d3.interpolateRgb('#f8e8e7', '#cc5652')(Math.min(1, Math.abs(m) * 1.6));
     })
-    .on('mousedown', function(ev, d){
-      if(mode === 'pan') return;
-      ev.preventDefault();
-      dragging = true;
-      applyCountyAction(d.properties.f, this);
-    })
-    .on('mouseenter', function(ev, d){
-      if(dragging && mode !== 'pan') applyCountyAction(d.properties.f, this);
-    })
     .on('mousemove', (ev, d) => {
       const c = BY_FIPS[d.properties.f];
       if(!c) return;
       const m = (c.R + c.D) ? ((c.D - c.R) / (c.D + c.R) * 100) : 0;
       tip.style.display = 'block';
       tip.innerHTML = `<strong>${c.n}, ${c.s}</strong><br>Pop: ${fmt(c.pop)} · 2024: ${m >= 0 ? 'D+' : 'R+'}${Math.abs(m).toFixed(1)}`;
+      if(c.missing)tip.innerHTML = '<strong>'+c.n+', '+c.s+'</strong><br>County data unavailable';
       tip.style.left = Math.min(window.innerWidth - 220, ev.clientX + 12) + 'px';
       tip.style.top = Math.min(window.innerHeight - 80, ev.clientY + 12) + 'px';
     })
     .on('mouseleave', () => { tip.style.display = 'none'; });
 
   gRoot.append('path').datum(stMesh).attr('class', 'st-mesh').attr('d', geoPath);
-});
+  initialize(res,h);
+}).catch(error=>{console.error(error);document.querySelector('.hint').textContent='Map unavailable. Reload to try again.'});
 </script>
 </body>
 </html>
