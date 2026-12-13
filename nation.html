@@ -77,7 +77,7 @@
           </div>
           <div id="weights"></div>
           <label
-            >Random seed<input id="seed" value="1780" type="number"
+            >Random seed<input id="seed" value="1809" type="number"
           /></label>
           <div class="row">
             <button class="primary" id="generate">Generate</button
@@ -126,12 +126,26 @@
             </p>
           </section>
           <section>
+            <h2>Where did my state go?</h2>
+            <select id="origin" aria-label="Original state"></select>
+            <p>
+              Select a destination to inspect it on the map. Counts show how
+              many original counties or equivalent units it received.
+            </p>
+            <div
+              id="destinations"
+              style="display: grid; gap: 5px; max-height: 230px; overflow: auto"
+            ></div>
+          </section>
+          <section>
             <h2>Election replay</h2>
             <div id="replay"></div>
             <p>
               Winner-take-all comparison of leading tickets. Earlier elections
               use available returns on modern boundaries. Both maps use the same
-              population base and House size. DC keeps three electors.
+              population base and House size. On current borders DC has three
+              electors. New maps include DC in the state allocation, so 50
+              states have 535 total electors.
             </p>
           </section>
           <section>
@@ -188,11 +202,12 @@
               >U.S. Atlas county boundaries</a
             >
             with the historical map as a fallback. All designs use whole
-            counties. Alaska and Hawaii stay intact because county reporting
-            units differ across vintages. DC remains separate. The generator
-            connects isolated counties to a nearby mainland neighbor. Generated
-            regions grow through neighboring counties. Border edits must
-            preserve connectivity on this graph.
+            counties. DC participates as one transferable unit. Alaska and
+            Hawaii use virtual connections to the Pacific coast and between
+            islands. Map insets are illustrative. The generator connects
+            isolated counties to a nearby mainland neighbor. Generated regions
+            grow through neighboring counties. Border edits must preserve
+            connectivity on this graph.
           </p>
           <p>
             Most Compact compares several starting maps and improves the average
@@ -206,9 +221,8 @@
             uses map polygons. Population hubs are large counties. The
             demographic preset starts some regions in majority counties and
             penalizes losing those majorities during growth. Equal area and
-            population use repeated connected splits. The two fixed states are
-            exempt from optimization. Internal links measure how often
-            neighboring counties stay together. No target is guaranteed,
+            population use repeated connected splits. Internal links measure how
+            often neighboring counties stay together. No target is guaranteed,
             especially when a county exceeds the target population.
           </p>
           <p>
@@ -224,7 +238,21 @@
             <a
               href="https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/counties/asrh/cc-est2023-alldata.csv"
               >Census Vintage 2023, April 2020 estimates base</a
-            >, 2020 Census P2 for fixed states,
+            >,
+            <a
+              href="https://en.wikipedia.org/wiki/2024_United_States_presidential_election_in_Alaska"
+              >Alaska borough estimates</a
+            >
+            and
+            <a
+              href="https://en.wikipedia.org/wiki/2024_United_States_presidential_election_in_Hawaii"
+              >Hawaii county returns</a
+            >
+            (Wikipedia contributors, CC BY-SA 4.0). Alaska’s 2024 borough shares
+            by candidate are scaled to statewide totals for 2024 and used as a
+            geographic proxy for 2020. Older Alaska replays use population
+            weights where only statewide votes are available. Hawaii separates
+            Kalawao from Maui.
             <a
               href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-rivers-lake-centerlines/"
               >Natural Earth rivers</a
@@ -245,7 +273,8 @@
       </section>
     </main>
     <script src="ct.js"></script>
+    <script src="island-counties.js"></script>
     <script src="proposed.js"></script>
-    <script src="nation.js?v=ct"></script>
+    <script src="nation.js?v=all"></script>
   </body>
 </html>

@@ -179,6 +179,7 @@ footer li{margin:3px 0}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script src="ct.js"></script>
+<script src="island-counties.js"></script>
 <script src="proposed.js?v=20261211b"></script>
 <script>
 "use strict";
@@ -683,7 +684,8 @@ async function countyData(y) {   // {geoms: [{s, n, v, g, pop}], topo, st: {stat
   if (!h || !h.topo || !h.topo.objects.c) return COUNTY_CACHE[y] = {geoms: [], topo: null, st: {}, pop: {}};
   const res = y === 2024 ? await d3.json("data/results.json" + DV).catch(() => null) : null;
   const geoms = h.topo.objects.c.geometries.map(g => {
-    const p = g.properties || {}; let v = p.v; const rc = res && (CT_COUNTIES[p.f] || res.counties[p.f]);
+    const p = g.properties || {}; let v = p.v; const rc = res && (CT_COUNTIES[p.f] || ISLAND_COUNTIES[p.f] || res.counties[p.f]);
+    if (y===2020 && ISLAND_COUNTIES[p.f]?.prior) v=ISLAND_COUNTIES[p.f].prior;
     if (res) v = rc ? [rc.R, rc.D, Math.max(0, rc.T - rc.R - rc.D)] : null;
     return {s: (p.s || "").replace(/ Territory$/, ""), n: p.n || "", f: p.f || "", v, g, pop: rc ? rc.pop : 0};
   });
@@ -762,7 +764,7 @@ async function applyNew() {
       if (!pick.length) { e.missing = true; continue; }
       e.missing = false;
       const v = Y.c.map(() => 0); pick.forEach(x => (x.v || []).forEach((a, i) => v[i] += a || 0));
-      const parents = [...new Set(pick.map(x => x.s))].filter(s => Y.byName[s] && Y.byName[s].kind === "S" && !gone.has(s));
+      const parents = [...new Set(pick.map(x => x.s))].filter(s => Y.byName[s] && ["S","D"].includes(Y.byName[s].kind) && !gone.has(s));
       for (const s of parents) {
         const mine = pick.filter(x => x.s === s), left = unused(s);
         const whole = !left.length || mine.length === left.length;
@@ -775,7 +777,7 @@ async function applyNew() {
         }
         const size = arr => cd.pop[s] ? d3.sum(arr, x => x.pop) : d3.sum(arr, x => d3.sum(x.v || [])) || arr.length;
         const share = whole ? 1 : size(left) ? size(mine) / size(left) : 0;
-        const moved = (scen[s] || 0) * share; pop += moved;
+        const moved = (Y.byName[s].kind==="D" ? size(mine) : (scen[s] || 0) * share); pop += moved;
         mine.forEach(x => used.add(x));
         if (whole) { gone.add(s); delete scen[s]; } else if (scen[s]) scen[s] -= moved;
       }

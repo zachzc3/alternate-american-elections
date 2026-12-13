@@ -72,6 +72,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 </style>
 <link rel="stylesheet" href="builder.css">
 <script src="ct.js"></script>
+<script src="island-counties.js"></script>
 <script src="proposed.js"></script>
 </head>
 <body>
@@ -167,7 +168,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
       <div id="summary"></div>
       <details><summary>Presidential trends</summary><div id="trend"></div></details>
       <details><summary>National impact</summary><label>Custom Senate seats <select id="sen" class="sel-inp"><option value="">Follow winner</option><option value="2">2 Democratic</option><option value="1">Split</option><option value="0">2 Republican</option></select></label><div id="impact"></div></details>
-      <details><summary>How estimates work</summary>We divide 435 House seats by Huntington–Hill using the site's county populations, then add two electors per state. DC retains three if separate. This model can differ from official census allocations and the election editor, which preserves district rules. We compare two winner-take-all maps, including Maine and Nebraska. Senate projections assign both seats by presidential winner unless overridden. Ties stay unassigned.</details>
+      <details><summary>How estimates work</summary>Alaska uses estimated borough returns. Hawaii separates Kalawao and Maui. We divide 435 House seats by Huntington–Hill using the site's county populations, then add two electors per state. DC retains three if separate. This model can differ from official census allocations and the election editor, which preserves district rules. We compare two winner-take-all maps, including Maine and Nebraska. Senate projections assign both seats by presidential winner unless overridden. Ties stay unassigned.</details>
       <button class="btn-primary" id="sendBtn" disabled>Open in Election Studio →</button>
       <div class="hint">Sends your selected counties to <strong>Make Your Own Election (2024)</strong>, where it merges them into a state, subtracts them from parent states, and reapportions all 435 House seats. Clicking <strong>Reset</strong> there clears custom states too.</div>
     </aside>
@@ -179,7 +180,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 <h3>Import JSON</h3><input type="file" id="upload" accept=".json"></dialog>
 <div id="tip"></div>
 
-<script src="builder.js?v=erase"></script>
+<script src="builder.js?v=all"></script>
 <script>
 document.getElementById("preset").addEventListener("change",e=>{
  if(e.target.value.startsWith("map:"))location.href="nation.html?preset="+encodeURIComponent(e.target.value.slice(4))
@@ -300,7 +301,7 @@ Promise.all([
   d3.json('data/h/2020.json'),
   d3.json('data/results.json'),
 ]).then(([h, res]) => {
-  Object.assign(res.counties,CT_COUNTIES);
+  Object.assign(res.counties,CT_COUNTIES,ISLAND_COUNTIES);
   const feats = topojson.feature(h.topo, h.topo.objects.c).features.map(rewind);
   const stMesh = topojson.mesh(h.topo, h.topo.objects.s, (a, b) => a !== b);
   const stFeats = topojson.feature(h.topo, h.topo.objects.s).features.map(rewind);

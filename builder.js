@@ -124,8 +124,8 @@ function analyze(data) {
   el("summary").textContent = "";
   el("impact").textContent = el("trend").textContent =
     "Select counties to begin.";
-  const dc = rows.some((c) => c.s === district);
-  el("sendBtn").disabled = !rows.length || !!partial.length || dc;
+
+  el("sendBtn").disabled = !rows.length || !!partial.length;
   if (!rows.length) return;
   if (partial.length) {
     el("summary").textContent =
@@ -160,9 +160,8 @@ function analyze(data) {
     (rows.some((c) => c.missing)
       ? "\nUsing statewide totals for missing county data."
       : "");
-  if (dc)
-    el("summary").textContent +=
-      "\nDC is preview-only. Remove it to open Election Studio.";
+  if (rows.some((c) => c.s === "Alaska"))
+    el("summary").textContent += "\nAlaska borough returns are estimated.";
   const changes = [];
   for (const [s, n] of Object.entries(baseline.seats)) {
     const diff = (result.seats[s] || 0) - n;
@@ -195,7 +194,9 @@ function analyze(data) {
     " EV\n" +
     changes.join("\n");
   el("trend").replaceChildren();
-  const previous = rows.map((c) => c.feat.properties.v);
+  const previous = rows.map(
+    (c) => ISLAND_COUNTIES[c.f]?.prior || c.feat.properties.v,
+  );
   for (const [year, d, r] of [
     [2020, d3.sum(previous, (v) => v?.[1]), d3.sum(previous, (v) => v?.[0])],
     [2024, D, R],
@@ -367,7 +368,8 @@ function bindTools() {
       .classList.toggle("expanded");
     el("full").textContent = expanded ? "Exit" : "⛶ Expand";
   };
-  let adding = false, pointer = null,
+  let adding = false,
+    pointer = null,
     changed = false,
     frame;
   function paint(e) {
@@ -390,9 +392,13 @@ function bindTools() {
       });
   }
   svg
-    .on("contextmenu", e => e.preventDefault())
+    .on("contextmenu", (e) => e.preventDefault())
     .on("pointerdown", (e) => {
-      if (!e.isPrimary || (e.button !== 2 && (mode === "pan" || e.button !== 0))) return;
+      if (
+        !e.isPrimary ||
+        (e.button !== 2 && (mode === "pan" || e.button !== 0))
+      )
+        return;
       adding = mode === "add" && e.button === 0;
       pointer = e.pointerId;
       changed = false;

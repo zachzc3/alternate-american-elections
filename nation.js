@@ -25,9 +25,14 @@ const $ = (id) => document.getElementById(id),
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
-const fixed = ["Alaska", "Hawaii", "District of Columbia"];
-const DC = fixed.indexOf("District of Columbia"),
-  FIRST = fixed.length;
+let DC = -1,
+  dcIndex,
+  separateDC = false;
+function district(a) {
+  if (a !== original && (a !== owner || !separateDC)) return -1;
+  const id = a[dcIndex];
+  return a.indexOf(id) === a.lastIndexOf(id) ? id : -1;
+}
 const categories = [
   "White",
   "Black",
@@ -168,8 +173,8 @@ const hue = (i) =>
     ? "#8290a5"
     : `hsl(${(i * 137.508 + 178) % 360} 49% ${[61, 71, 55][i % 3]}%)`;
 const distance = (a, b) => d3.geoDistance(a, b) * 6371;
-const valid = (i) => rows[i].fixed < 0;
-const all = () => rows.map((r) => r.i).filter(valid);
+
+const all = () => rows.map((r) => r.i);
 const edge = (i, j) => Math.min(i, j) * 4000 + Math.max(i, j);
 const majority = (s) => s.groups.findIndex((v) => v > s.pop / 2);
 function empty() {
@@ -307,9 +312,8 @@ function generate() {
     bestScore = -1;
   for (let i = 0; i < attempts; i++) {
     const candidate = generateOnce(i * 7919);
-    const score = d3.mean(
-      seats(candidate.a).filter((s) => s.id !== DC),
-      (s) => compactness(s.area, perimeter(s.members).length),
+    const score = d3.mean(seats(candidate.a), (s) =>
+      compactness(s.area, perimeter(s.members).length),
     );
     if (score > bestScore) {
       best = candidate;
@@ -331,14 +335,18 @@ function generateOnce(offset) {
   const eligible = all(),
     seeds = [],
     centers = [],
-    titles = fixed.slice();
-  const a = rows.map((c) => c.fixed);
+    titles = [];
+  const a = rows.map(() => -1);
   if (style === "original")
-    return { a: original.slice(), names: originalNames.slice() };
+    return {
+      a: original.slice(),
+      names: originalNames.slice(),
+      separateDC: true,
+    };
   const measure = style === "area" ? "area" : "pop";
-  const goal = d3.sum(eligible, (i) => rows[i][measure]) / (n - (FIRST - 1));
+  const goal = d3.sum(eligible, (i) => rows[i][measure]) / n;
   if (["balance", "area"].includes(style)) {
-    divide(eligible, n - (FIRST - 1), a, titles, measure, rand, w);
+    divide(eligible, n, a, titles, measure, rand, w);
     refine(a, summary(a), style, w, measure, goal, rand);
     return { a, names: titles };
   }
@@ -354,7 +362,7 @@ function generateOnce(offset) {
     titles.push(label);
   };
   if (style === "capital") {
-    for (const cap of capitals.filter((c) => !fixed.includes(c.state))) {
+    for (const cap of capitals) {
       const center = [cap.lon, cap.lat],
         i = d3.least(
           eligible.filter((i) => rows[i].state === cap.state),
@@ -369,7 +377,7 @@ function generateOnce(offset) {
         const count = Math.round(n * shares[g]);
         let chosen = 0;
         for (const i of pool) {
-          if (chosen >= count || seeds.length >= n - FIRST) break;
+          if (chosen >= count || seeds.length >= n - 1) break;
           const r = rows[i];
           if (
             r.groups[g] <= r.pop * 0.5 ||
@@ -383,7 +391,7 @@ function generateOnce(offset) {
         }
       }
     }
-    while (seeds.length < n - (FIRST - 1)) {
+    while (seeds.length < n) {
       let i;
       if (style === "city") i = pool[seeds.length];
       else if (style === "random" || !seeds.length) {
@@ -410,7 +418,7 @@ function generateOnce(offset) {
       add(i, rows[i].center);
     }
   }
-  const states = Array.from({ length: n + 1 }, empty);
+  const states = Array.from({ length: n }, empty);
   const frontier = new Map();
   function visit(i, id) {
     a[i] = id;
@@ -421,14 +429,14 @@ function generateOnce(offset) {
         if (!frontier.has(j)) frontier.set(j, new Map());
         const options = frontier.get(j);
         const cost =
-          distance(centers[id - FIRST], rows[j].center) *
+          distance(centers[id], rows[j].center) *
             (style === "random" ? 0.3 + 1.5 * rand() : 1) +
           w[2] * 480 * rivers.has(edge(i, j)) +
           w[3] * 550 * (rows[i].ab !== rows[j].ab);
         options.set(id, Math.min(cost, options.get(id) ?? Infinity));
       }
   }
-  seeds.forEach((i, k) => visit(i, k + FIRST));
+  seeds.forEach((i, k) => visit(i, k));
   while (frontier.size) {
     let best = Infinity,
       win,
@@ -492,9 +500,9 @@ function refine(a, states, style, w, measure, goal, rand) {
       ? states.map((_, k) => perimeter(rows.filter((c) => a[c.i] === k)))
       : null;
   const counts = categories.map(
-    (_, g) => states.filter((s, i) => i !== DC && majority(s) === g).length,
+    (_, g) => states.filter((s, i) => majority(s) === g).length,
   );
-  const desired = shares.map((x) => x * (states.length - 1));
+  const desired = shares.map((x) => x * states.length);
   const cost = (s) => {
     let score = w[0] * 3 * (s[measure] / goal - 1) ** 2;
     const m = (s.r - s.d) / Math.max(1, s.r + s.d);
@@ -530,7 +538,7 @@ function refine(a, states, style, w, measure, goal, rand) {
       let best = -0.000001,
         to;
       for (const k of new Set(adj[i].map((j) => a[j]))) {
-        if (k === from || k < FIRST) continue;
+        if (k === from) continue;
         const t = states[k],
           m1 = majority(s),
           m2 = majority(t);
@@ -595,6 +603,7 @@ function refine(a, states, style, w, measure, goal, rand) {
 let originalNames, basePop, states, results, outline, selection;
 const endpoint = "https://zachzc3.github.io/politics/data/h/";
 function seats(a) {
+  const DC = district(a);
   const sums = summary(a),
     house = huntingtonHill(
       Object.fromEntries(
@@ -670,7 +679,7 @@ function selectState(i) {
   pick = i;
   $("pick").value = i;
   $("name").value = names[i];
-  $("name").disabled = i < FIRST;
+  $("name").disabled = false;
   const s = states[i],
     v = results.votes[i],
     data = cache[year];
@@ -690,7 +699,7 @@ function selectState(i) {
       .map((l, j) => pair(dot(colors[j]) + l, pct(s.groups[j] / s.pop)))
       .join("") +
     "<small>Hispanic includes all races. Other categories exclude Hispanic residents.</small>";
-  $("single").disabled = i < FIRST;
+  $("single").disabled = false;
   selection.attr(
     "d",
     path(
@@ -704,12 +713,28 @@ function selectState(i) {
     ),
   );
 }
+function locate() {
+  const from = $("origin").value;
+  const group = rows.filter((c) => c.state === from);
+  const byOwner = d3.group(group, (c) => owner[c.i]);
+  $("destinations").innerHTML = Array.from(
+    byOwner,
+    ([i, members]) =>
+      `<button data-pick="${i}">${esc(names[i])} · ${members.length} of ${group.length}</button><small>${members
+        .map((c) => esc(c.name))
+        .sort()
+        .join(", ")}</small>`,
+  ).join("");
+}
 function render() {
+  locate();
+  DC = district(owner);
   states = seats(owner);
   results = tally(states, year);
   const data = cache[year],
-    total = 435 + 2 * (states.length - 1) + 3;
-  target = basePop / (states.length - 1);
+    total = d3.sum(states, (s) => s.ev);
+  target =
+    (basePop - (states[DC]?.pop || 0)) / (states.length - Number(DC >= 0));
   const run = states.filter((s) => s.id !== DC);
   const winners = run.filter((s) => results.votes[s.id].win >= 0);
   const carried = data.labels.map(
@@ -740,8 +765,8 @@ function render() {
       )
       .join("") +
     "</div><small>" +
-    (states.length - 1) +
-    " states + DC · " +
+    run.length +
+    (DC >= 0 ? " states + DC · " : " states · ") +
     total +
     " EV · " +
     (Math.floor(total / 2) + 1) +
@@ -857,6 +882,7 @@ const settings = () => ({
   weights: fields.map((_, j) => $("w" + j).value),
 });
 const snapshot = () => ({
+  separateDC,
   a: owner.slice(),
   names: names.slice(),
   pick,
@@ -886,23 +912,14 @@ function load(o) {
     !Array.isArray(o.a) ||
     o.a.length !== rows.length ||
     o.names.length > 436 ||
-    o.names.length < 6 ||
+    o.names.length < 5 ||
     o.names.some(
       (v, i) =>
-        typeof v !== "string" ||
-        v.length > 48 ||
-        !v.trim() ||
-        /[<>&"]/.test(v) ||
-        (i < FIRST && fixed[i] !== v),
+        typeof v !== "string" || v.length > 48 || !v.trim() || /[<>&"]/.test(v),
     ) ||
     new Set(o.names).size !== o.names.length ||
     new Set(o.a).size !== o.names.length ||
-    o.a.some(
-      (v, i) =>
-        !Number.isInteger(v) ||
-        v >= o.names.length ||
-        (valid(i) ? v < FIRST : v !== rows[i].fixed),
-    )
+    o.a.some((v, i) => !Number.isInteger(v) || v >= o.names.length || v < 0)
   )
     throw Error("Invalid map");
   if (Object.hasOwn(presets, o.style)) {
@@ -917,13 +934,18 @@ function load(o) {
       });
   }
   applied = settings();
+  separateDC =
+    o.separateDC === true ||
+    (o.separateDC === undefined &&
+      o.names[2] === "District of Columbia" &&
+      o.a[dcIndex] === 2);
   owner = o.a;
   names = o.names;
   pick =
     Number.isInteger(o.pick) && o.pick >= 0 && o.pick < names.length
       ? o.pick
-      : FIRST;
-  $("count").value = names.length - 1;
+      : 0;
+  $("count").value = names.length - Number(district(owner) >= 0);
   render();
 }
 function rebuild() {
@@ -941,11 +963,9 @@ function rebuild() {
 }
 function paint(i) {
   if (
-    !valid(i) ||
-    pick < FIRST ||
     owner[i] === pick ||
     !adj[i].some((j) => owner[j] === pick) ||
-    !connected(i, owner)
+    (owner[i] !== DC && !connected(i, owner))
   ) {
     $("hover").textContent =
       "Choose an adjacent county that keeps both states connected.";
@@ -954,6 +974,17 @@ function paint(i) {
   if (!drawing) {
     remember();
     drawing = true;
+  }
+  if (owner[i] === DC) {
+    const old = DC;
+    names.splice(old, 1);
+    owner[i] = pick;
+    owner = owner.map((k) => (k > old ? k - 1 : k));
+    if (pick > old) pick--;
+    separateDC = false;
+    DC = -1;
+    render();
+    return;
   }
   owner[i] = pick;
   mapPaths.filter((_, j) => j === i).attr("fill", color(pick));
@@ -982,15 +1013,25 @@ async function replay(y) {
         if (!p?.v) continue;
 
         const c = lookup.get(p.f) || byName.get(p.s + "|" + p.n.toLowerCase());
-        if (!c || c.state !== p.s || fixed.includes(c.state) || votes[c.i])
-          continue;
+        if (!c || c.state !== p.s || votes[c.i]) continue;
         votes[c.i] = p.v;
       }
-      for (const s of fixed) {
-        const group = rows.filter((c) => c.state === s);
-        if (!h.st[s]) continue;
-        for (const c of group) votes[c.i] = [];
-        votes[group[0].i] = h.st[s];
+      let estimated = false;
+      for (const ab of ["AK", "HI", "DC"]) {
+        const group = rows.filter((c) => c.ab === ab),
+          state = h.st[group[0].state];
+        if (!state || group.some((c) => votes[c.i])) continue;
+        const total = d3.sum(group, (c) => c.pop);
+        let cumulative = 0;
+        for (const c of group) {
+          votes[c.i] = state.map(
+            (n) =>
+              Math.round((n * (cumulative + c.pop)) / total) -
+              Math.round((n * cumulative) / total),
+          );
+          cumulative += c.pop;
+        }
+        if (group.length > 1) estimated = true;
       }
       cache[y] = {
         labels: candidates.map((c) => c.n),
@@ -1004,6 +1045,9 @@ async function replay(y) {
           " / " +
           rows.length +
           " modern county units covered. " +
+          (estimated
+            ? "Statewide-only returns distributed by population. "
+            : "") +
           (votes.includes(null)
             ? "Partial replay · * marks states with missing returns. "
             : "") +
@@ -1043,6 +1087,14 @@ function preset() {
   $("shuffle").disabled = fixedSize || style === "city";
 }
 function bind() {
+  $("origin").replaceChildren(
+    ...originalNames
+      .slice()
+      .sort()
+      .map((n) => new Option(n, n)),
+  );
+  $("origin").value = "Alaska";
+  $("origin").onchange = locate;
   $("preset").onchange = () => {
     preset();
     rebuild();
@@ -1060,7 +1112,7 @@ function bind() {
   $("pick").onchange = (e) => selectState(+e.target.value);
   $("name").onchange = (e) => {
     const name = e.target.value.trim();
-    if (pick < FIRST || !name || /[<>&"]/.test(name) || names.includes(name)) {
+    if (!name || /[<>&"]/.test(name) || names.includes(name)) {
       e.target.value = names[pick];
       return;
     }
@@ -1109,10 +1161,6 @@ function bind() {
   mapPaths
     .on("pointerenter", (e, c) => {
       const r = rows[c.index];
-      if (r.fixed >= 0) {
-        $("hover").textContent = r.state + " · statewide totals only";
-        return;
-      }
       $("hover").textContent =
         r.name +
         ", " +
@@ -1185,22 +1233,24 @@ function bind() {
   };
   $("studio").onclick = () => {
     const used = new Set(originalNames);
-    const custom = states.slice(FIRST).map((s) => {
-      let name = names[s.id];
-      while (used.has(name) || Object.hasOwn(Object.prototype, name))
-        name = "New " + name;
-      used.add(name);
-      const group = s.members;
-      return {
-        type: "custom",
-        id: "nation_" + s.id,
-        name,
-        ab: "N" + (s.id - FIRST + 1),
-        fips: group.map((c) => c.f),
-        population: s.pop,
-        init: true,
-      };
-    });
+    const custom = states
+      .filter((s) => s.id !== DC)
+      .map((s) => {
+        let name = names[s.id];
+        while (used.has(name) || Object.hasOwn(Object.prototype, name))
+          name = "New " + name;
+        used.add(name);
+        const group = s.members;
+        return {
+          type: "custom",
+          id: "nation_" + s.id,
+          name,
+          ab: "N" + (s.id + 1),
+          fips: group.map((c) => c.f),
+          population: s.pop,
+          init: true,
+        };
+      });
     sessionStorage.setItem("nation-transfer", JSON.stringify(custom));
     location.href = "studio.html?nation=1#/2024";
   };
@@ -1211,7 +1261,7 @@ function bind() {
         County: c.name,
         Original: c.state,
         State: names[owner[c.i]].replace(/^[=+@-]/, "'$&"),
-        Population: c.fixed >= 0 ? "Statewide only" : c.pop,
+        Population: c.pop,
       })),
     );
     const a = document.createElement("a");
@@ -1284,21 +1334,19 @@ async function init() {
   features = topojson.feature(topo, topo.objects.c).features.map(rewind);
   capitals = extra.caps;
   rivers = new Set(extra.cross);
-  originalNames = fixed.concat(
-    census.map((c) => c.name).filter((n) => !fixed.includes(n)),
-  );
+  originalNames = census.map((c) => c.name);
   const v20 = [],
     v24 = [];
   rows = features.map((f, i) => {
     const { n: name, s: state, f: id, v } = f.properties,
-      rc = CT_COUNTIES[id] || res.counties[id],
+      rc = CT_COUNTIES[id] || ISLAND_COUNTIES[id] || res.counties[id],
       ab = res.states[id.slice(0, 2)].po;
     geoms[i].index = i;
     f.index = i;
     const [pop, ...groups] = CT_COUNTIES[id]?.counts ||
       extra.counts[i] || [0, 0, 0, 0, 0, 0];
     groups.push(pop - d3.sum(groups));
-    v20.push(v);
+    v20.push(rc?.prior || v);
     v24.push(rc ? [rc.R, rc.D] : null);
     return {
       i,
@@ -1308,33 +1356,12 @@ async function init() {
       f: id,
       pop,
       groups,
-      fixed: fixed.indexOf(state),
+
       center: d3.geoCentroid(f),
       area: d3.geoArea(f),
     };
   });
-  for (const s of fixed) {
-    const list = rows.filter((c) => c.state === s),
-      c = list[0],
-      data = census.find((d) => d.name === s).groups,
-      r = res.states[c.f.slice(0, 2)];
-    for (const q of list) {
-      q.pop = 0;
-      q.groups = categories.map(() => 0);
-      v20[q.i] = v24[q.i] = [0, 0];
-    }
-    c.groups = [
-      data[0],
-      data[1],
-      data[7],
-      data[3],
-      data[2],
-      data[4] + data[5] + data[6],
-    ];
-    c.pop = d3.sum(data);
-    v20[c.i] = h.st[s];
-    v24[c.i] = [r.R, r.D];
-  }
+  dcIndex = rows.findIndex((c) => c.ab === "DC");
   rows.forEach((c, i) => {
     [c.r, c.d] = v24[i];
   });
@@ -1343,24 +1370,41 @@ async function init() {
     labels: ["Trump", "Harris"],
     abbr: ["R", "D"],
     colors: ["#bd3d38", "#2166ac"],
-    note: "2024 · Two-party returns",
+    note: "2024 · Two-party returns · Alaska borough results estimated",
   };
   cache[2020] = {
     v: v20,
     labels: ["Trump", "Biden"],
     abbr: ["R", "D"],
     colors: ["#bd3d38", "#2166ac"],
-    note: "2020 · Two-party returns",
+    note: "2020 · Alaska estimates use 2024 geographic shares",
   };
   measureBorders();
-  adj = topojson.neighbors(geoms).map((ns) => ns.filter(valid));
+  adj = topojson.neighbors(geoms);
   repairConnecticut();
+  // Virtual routes make island and noncontiguous counties reachable.
+  const ids = new Map(rows.map((c) => [c.f, c.i]));
+  for (const [left, right] of [
+    ["02110", "53033"],
+    ["02020", "53061"],
+    ["15003", "06075"],
+    ["15009", "06037"],
+    ["15005", "15009"],
+    ["15009", "15001"],
+    ["15003", "15007"],
+    ["15003", "15009"],
+  ]) {
+    const i = ids.get(left),
+      j = ids.get(right);
+    if (!adj[i].includes(j)) {
+      adj[i].push(j);
+      adj[j].push(i);
+    }
+  }
   connectIslands();
   original = rows.map((c) => originalNames.indexOf(c.state));
-  basePop = d3.sum(rows, (c) => (c.fixed === DC ? 0 : c.pop));
-  shares = categories.map(
-    (_, i) => d3.sum(rows, (c) => (c.fixed === DC ? 0 : c.groups[i])) / basePop,
-  );
+  basePop = d3.sum(rows, (c) => c.pop);
+  shares = categories.map((_, i) => d3.sum(rows, (c) => c.groups[i]) / basePop);
   mapPaths = root
     .selectAll("path")
     .data(features)
