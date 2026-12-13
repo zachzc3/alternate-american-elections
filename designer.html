@@ -115,7 +115,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
       <div class="row legend"><span>2024 · D+60</span><i></i>R+60 <b>▧ Selected</b>
       <label><input type="checkbox" id="borders" checked> Borders</label>
       <label><input type="checkbox" id="labels"> Names at 4×</label></div>
-      <div class="hint">Drag to paint · Pan mode to pinch or move · Keys A / R / P</div>
+      <div class="hint">Drag to paint · Right-click to erase · Pan mode to pinch or move · Keys A / R / P</div>
     </section>
     <aside class="card">
       <button id="sheet">State details</button>
@@ -177,7 +177,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 <h3>Import JSON</h3><input type="file" id="upload" accept=".json"></dialog>
 <div id="tip"></div>
 
-<script src="builder.js"></script>
+<script src="builder.js?v=erase"></script>
 <script>
 function rewindRing(ring, dir){
   let area = 0;

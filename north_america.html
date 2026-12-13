@@ -80,6 +80,10 @@ table.pop-tbl tr:hover td{background:#faf8f3}
 .hint{font-size:12px;color:var(--muted);margin-top:6px}
 
 #tip{position:fixed;pointer-events:none;z-index:99;display:none;background:rgba(28,27,24,.96);color:#fff;padding:9px 11px;border-radius:8px;font-size:12.5px;box-shadow:0 8px 22px rgba(0,0,0,.22);max-width:260px}
+#fork{background:#f1f6ff;border-left:4px solid #2056bf;padding:14px 18px;margin:12px 0;border-radius:8px;font-size:14px}
+#fork p{margin:5px 0 10px}
+#fork small{color:var(--muted)}
+#chapter{max-width:100%;font:inherit;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px;padding:7px}
 </style>
 <link rel="stylesheet" href="elections.css">
 </head>
@@ -101,11 +105,20 @@ table.pop-tbl tr:hover td{background:#faf8f3}
       <button class="scen-btn" data-s="us">Current U.S. (50 States + DC)</button>
       <button class="scen-btn" data-s="mex_cession_back">1848 Reversed: Mexican Cession Returned</button>
       <button class="scen-btn on" data-s="manifest_1848">1848 Manifest Destiny: U.S. + North Mexico &amp; Yucatán</button>
-      <button class="scen-btn" data-s="annex_canada">1812 / 1867 Union: U.S. Annexes Canada</button>
+      <button class="scen-btn" data-s="annex_canada">Today · Peaceful Canadian union</button>
+      <button class="scen-btn" data-s="rupert">1815 · Rupert’s Land</button>
+      <button class="scen-btn" data-s="confederation">1867 · Canada joins the U.S.</button>
       <button class="scen-btn" data-s="super_union">Continental Union: U.S. + Canada + North Mexico &amp; Yucatán</button>
       <button class="scen-btn" data-s="full_na">Full North American Union (U.S. + Canada + All Mexico)</button>
     </div>
 
+    <article id="fork">
+      <strong id="forkTitle"></strong>
+      <p id="forkStory"></p>
+      <label id="forkChoice">Choose the next chapter <select id="chapter"></select></label>
+      <p id="forkResult" aria-live="polite"></p>
+      <small>Alternate history · The map uses modern populations and boundaries. Choices set illustrative migration sliders, not historical forecasts. Adjust them below to explore other outcomes.</small>
+    </article>
     <div class="kpi-row">
       <div class="kpi"><div class="kpi-l">Union Population</div><div class="kpi-v" id="kPop">—</div><div class="kpi-s" id="kPopSub"></div></div>
       <div class="kpi"><div class="kpi-l">States &amp; Provinces</div><div class="kpi-v" id="kCnt">—</div><div class="kpi-s" id="kCntSub"></div></div>
@@ -237,7 +250,37 @@ try {
   if(raw) studioSnap = JSON.parse(raw);
 } catch {}
 
-function applyPreset(s){
+const stories = {
+  us:["Today · Existing borders","Start with current populations and no redistribution."],
+  annex_canada:["Today · A negotiated union","Imagine a peaceful referendum in each province and territory. Everyone stays in place on admission. What happens next?",[
+    ["Admission day",[0,0,0],"Only representation changes. Each Canadian province and territory enters as a state."],
+    ["A generation of open borders",[20,45,20],"A common labor market draws households toward the Great Lakes and Pacific coast."]]],
+  rupert:["1815 · A different Treaty of Ghent","In reality the treaty largely restored prewar boundaries. Imagine Britain instead ceding its claims around Hudson Bay. Manitoba, Saskatchewan and Alberta stand in for the region, an imperfect fit that omits parts of the watershed. Indigenous nations and Métis communities contest who can govern the land.",[
+    ["1850s · Admit free states",[5,85,20],"Earlier northern settlement brings three free states into the Senate before 1861. Six extra senators could weaken the slave states’ bargaining position and bring the secession crisis forward. A northern rail corridor could supply the Union, if built in time."],
+    ["1861 · Negotiate territorial autonomy",[5,10,5],"Treaty negotiations delay statehood until after the Civil War. No extra senators vote during the crisis. Congress faces competing demands for western infrastructure and wartime spending. The modern map assumes eventual admission."],
+    ["1861 · Remain outside the Union",[0,0,0],"Local resistance and a negotiated settlement reverse the cession. The northern territories contribute no Union seats or tax base during the Civil War and remain outside today."]]],
+  confederation:["1867 · Union instead of Confederation","Imagine the founding Canadian provinces choosing U.S. statehood during Reconstruction. The remaining regions join later. This decision comes after the Civil War.",[
+    ["Great Lakes industrial corridor",[15,80,35],"Rail and manufacturing jobs concentrate near the lakes. New northern delegations could influence Reconstruction legislation."],
+    ["Gradual integration",[10,20,10],"Provincial institutions retain more autonomy and cross-border migration stays modest."]]],
+  mex_cession_back:["1848 · Mexico retains the West","Imagine the Mexican Cession never takes effect. The map approximates the land retained by Mexico. Without California’s admission in 1850, Congress would face a different dispute over slavery in the West."],
+  manifest_1848:["1848 · A larger cession","Imagine the U.S. acquiring northern Mexico and Yucatán. The admission timetable could reshape the Senate before the Civil War.",[
+    ["Early statehood",[35,25,30],"Rapid integration encourages settlement along the southern border. Whether new states permitted slavery could destabilize the Compromise of 1850."],
+    ["Postwar admission",[10,15,10],"Territorial status delays Senate representation until after emancipation. Trade corridors develop more slowly."]]],
+  super_union:["1848 and 1867 · Continental union","A larger Mexican Cession precedes a postwar union with Canada. The map shows the combined modern result."],
+  full_na:["Today · North American federation","All three countries form a federation by consent. Begin with residents in place and explore migration with the sliders."]
+};
+const chapter = document.getElementById('chapter');
+chapter.onchange = () => applyPreset(activeScen, chapter.selectedIndex);
+function applyPreset(s, choice = 0){
+  const [title,story,paths=[]] = stories[s];
+  document.getElementById('forkTitle').textContent = title;
+  document.getElementById('forkStory').textContent = story;
+  document.getElementById('forkChoice').hidden = !paths.length;
+  chapter.replaceChildren(...paths.map(([name]) => new Option(name)));
+  chapter.selectedIndex = choice;
+  const [,levels,result] = paths[choice] || ['', ['us','full_na'].includes(s)?[0,0,0]:[35,25,30], ''];
+  document.getElementById('forkResult').textContent = result;
+  ['mSun','mNor','mBor'].forEach((id,i)=>document.getElementById(id).value=levels[i]);
   activeScen = s;
   document.querySelectorAll('#scenBar button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
   included.clear();
@@ -247,7 +290,8 @@ function applyPreset(s){
     if(s === 'us') inc = (p.c === 'US');
     else if(s === 'mex_cession_back') inc = (p.c === 'US' && p.tag !== 'mex_cession');
     else if(s === 'manifest_1848') inc = (p.c === 'US' || p.tag === 'north_mex' || p.tag === 'yucatan');
-    else if(s === 'annex_canada') inc = (p.c === 'US' || p.c === 'CA');
+    else if(s === 'rupert') inc = p.c === 'US' || (choice !== 2 && ['CA-MB','CA-SK','CA-AB'].includes(p.id));
+    else if(s === 'annex_canada' || s === 'confederation') inc = (p.c === 'US' || p.c === 'CA');
     else if(s === 'super_union') inc = (p.c === 'US' || p.c === 'CA' || p.tag === 'north_mex' || p.tag === 'yucatan');
     else if(s === 'full_na') inc = true;
     if(inc) included.add(p.id);
@@ -460,6 +504,10 @@ d3.json('data/north_america.json').then(geo => {
     .attr('d', path)
     .on('click', (ev, d) => {
       const id = d.properties.id;
+      document.getElementById('forkTitle').textContent = 'Custom borders · Based on ' + stories[activeScen][0];
+      document.getElementById('forkStory').textContent = 'Choose a preset to return to its story and migration assumptions.';
+      document.getElementById('forkResult').textContent = '';
+      document.getElementById('forkChoice').hidden = true;
       if(included.has(id)) included.delete(id); else included.add(id);
       document.querySelectorAll('#scenBar button').forEach(b => b.classList.remove('on'));
       update();
