@@ -142,6 +142,10 @@ svg.usmap path.st.newst{stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 2}
 footer{max-width:1500px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
 footer h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
 footer li{margin:3px 0}
+.returns{text-align:left;margin-top:14px;font-size:13px}
+.returns>div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.returns small{display:block;color:var(--muted)}
+#thumb svg.usmap{width:100%;height:auto}
 </style>
 <link rel="stylesheet" href="elections.css">
 </head>
@@ -177,7 +181,7 @@ footer li{margin:3px 0}
 <script src="proposed.js?v=20261211b"></script>
 <script>
 "use strict";
-const DV = "?v=20261209a";
+const DV = "?v=20261213a";
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
 const geoPath = d3.geoPath(proj);
 const NEUT = "#f4f1ec";
@@ -425,7 +429,7 @@ function fillOf(n) {
   const a = S.assign[n], p = a && partyOf(a.party);
   return p ? shade(p.color, a.strength) : "var(--empty)";
 }
-function mapView(C) {
+function mapView(C, summary = false) {
   const card0 = document.createElement("div"); card0.className = "card mapwrap";
   const svg = d3.select(card0).append("svg").attr("class", "usmap").attr("viewBox", "0 0 1050 " + (Y.feats.some(f => f.box || f.n === "Cuba") ? 665 : 610));
   const terr = Y.feats.filter(f => !Y.byName[f.n] || Y.byName[f.n].kind === "T");
@@ -437,16 +441,24 @@ function mapView(C) {
   let clickTimer = null;
   svg.append("g").selectAll("rect").data(sts.filter(f => f.box)).join("rect").attr("class", "inset-box")
     .attr("x", f => f.box[0]).attr("y", f => f.box[1]).attr("width", f => f.box[2]).attr("height", f => f.box[3]).attr("rx", 4);
-  svg.append("g").selectAll("path").data(sts).join("path")
+  const shapes = svg.append("g").selectAll("path").data(sts).join("path")
     .attr("class", f => "st" + (Y.byName[f.n].isNew ? " newst" : "") + (S.included[f.n] ? "" : " excluded") + (sel === f.n ? " selected" : ""))
-    .attr("d", f => f.d).attr("fill", f => fillOf(f.n) || "var(--nodata)")
-    .on("mousemove", (e, f) => showTip(e, stateTip(f.n))).on("mouseleave", hideTip)
+    .attr("d", f => f.d).attr("fill", f => fillOf(f.n) || "var(--nodata)");
+  function stateEvents(target) {
+    target.on("mousemove", (e, f) => showTip(e, stateTip(f.n))).on("mouseleave", hideTip)
     .on("click", (e, f) => {   // wait a moment so a double-click opens the details instead of cycling twice
       clearTimeout(clickTimer);
       clickTimer = setTimeout(() => { if (!S.included[f.n]) { sel = f.n; return render(); } const a = S.assign[f.n]; S.assign[f.n] = {party: nextPartyId(a && a.party), strength: brush}; change(); }, 230);
     })
     .on("dblclick", (e, f) => { clearTimeout(clickTimer); e.preventDefault(); sel = f.n; render(); })
     .on("contextmenu", (e, f) => { e.preventDefault(); if (S.included[f.n]) { delete S.assign[f.n]; change(); } });
+  }
+  stateEvents(shapes);
+  stateEvents(svg.selectAll(".inset-box").style("pointer-events","all").style("cursor","pointer")
+    .attr("aria-label", f => f.n).attr("role","button").attr("tabindex",0)
+    .on("keydown", function(e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.dispatchEvent(new MouseEvent("click")); }
+    }));
   // electoral-vote labels: on the state when it is big enough, else in a callout column at the right
   const lab = svg.append("g"), small = [];
   for (const f of sts) {
@@ -496,6 +508,13 @@ function mapView(C) {
       svg.append("text").attr("class", "ev-label").attr("x", cx).attr("y", cy + 4).style("font-size", "11px").text(d.ev);
     });
   });
+  if (summary) {
+    const copy = svg.node().cloneNode(true);
+    copy.style.pointerEvents = "none";
+    copy.querySelectorAll("[tabindex]").forEach(el => el.removeAttribute("tabindex"));
+    C.appendChild(copy);
+    return;
+  }
   C.appendChild(card0);
   // legend: parties with their strength shades
   const lg = document.createElement("div"); lg.className = "legend";
@@ -517,10 +536,26 @@ function mapView(C) {
   card0.appendChild(chips);
   card0.insertAdjacentHTML("beforeend", `<div class="foot-hint">${Y.note ? esc(Y.note) + " " : ""}Chips are electoral votes split off from their state (Maine and Nebraska districts, or early states that divided their electors). Double-click a state to change its electoral votes, split them by district, or leave it out.</div>`);
 }
+const nicknames = Object.fromEntries(`AL Yellowhammer|AK Last Frontier|AZ Grand Canyon|AR Natural|CA Golden|CO Centennial|CT Constitution|DE First|FL Sunshine|GA Peach|HI Aloha|ID Gem|IL Prairie|IN Hoosier|IA Hawkeye|KS Sunflower|KY Bluegrass|LA Pelican|ME Pine Tree|MD Old Line|MA Bay|MI Great Lakes|MN North Star|MS Magnolia|MO Show Me|MT Treasure|NE Cornhusker|NV Silver|NH Granite|NJ Garden|NM Land of Enchantment|NY Empire|NC Tar Heel|ND Peace Garden|OH Buckeye|OK Sooner|OR Beaver|PA Keystone|RI Ocean|SC Palmetto|SD Mount Rushmore|TN Volunteer|TX Lone Star|UT Beehive|VT Green Mountain|VA Old Dominion|WA Evergreen|WV Mountain|WI Badger|WY Equality|NYC Big Apple|PH Pearl of the Orient Seas`.split("|").map(line => {
+  const ab = line.split(" ")[0];
+  return [ab, line.slice(ab.length + 1) + (["AK","NM","VA","NYC","PH"].includes(ab) ? "" : " State")];
+}));
+function marginText(r) {
+  if (r.isNew && !r.info?.votes) return "";
+  const votes = r.info?.votes || r.remaining || Y.original?.[r.n];
+  if (!votes || !d3.sum(votes)) return "";
+  const margin = v => {
+    const [a,b] = Y.c.map((c,i) => ({name:c.k,count:v[i]||0})).sort((x,y)=>y.count-x.count);
+    const total = d3.sum(v);
+    if (!b || !total) return "—";
+    return a.count === b.count ? "Tie" : esc(a.name)+"+"+((a.count-b.count)*100/total).toFixed(2);
+  };
+  return (r.remaining && Y.original[r.n] ? margin(Y.original[r.n])+" → " : "") + margin(votes);
+}
 function stateTip(n) {
   const r = Y.byName[n], a = S.assign[n], p = a && partyOf(a.party);
   if (!S.included[n]) return `<b>${esc(n)}</b><div class="s">${r.kind === "S" ? "Did not take part" : "No electoral votes"} in ${Y.y}${r.kind === "S" ? ": double-click to include it" : ""}</div>`;
-  return `<b>${esc(n)}</b> · ${evOf(n)} EV${p ? `<div><span class="dot" style="background:${p.color}"></span>${STRENGTH_LABEL[a.strength]} ${esc(p.name)}</div>` : `<div class="s">Not assigned</div>`}` +
+  return `<b>${esc(n)}</b> · ${evOf(n)} EV${marginText(r) ? `<div>Returns · ${marginText(r)}</div>` : ""}${p ? `<div><span class="dot" style="background:${p.color}"></span>Paint · ${STRENGTH_LABEL[a.strength]} ${esc(p.name)}</div>` : `<div class="s">Not assigned</div>`}` +
     (r.kind === "S" ? `<div class="s">${r.hs} House seat${r.hs === 1 ? "" : "s"}${r.isNew ? " · new state" : ""}</div>` : "");
 }
 function carried(id) {
@@ -553,9 +588,17 @@ function summaryView(C) {
     <div id="thumb" style="margin:10px 0"></div>
     <table class="foot"><tr><th>President before the election</th><th>Elected president</th></tr>
     <tr><td>${esc(S.meta.priorNominee) || "—"}<br><span class="hint">${esc(S.meta.priorParty)}</span></td><td>${win ? esc(win.nominee || win.name) + `<br><span class="hint">${esc(win.name)}</span>` : "No majority: the House decides"}</td></tr></table>`;
-  const th = d3.select(box.querySelector("#thumb")).append("svg").attr("viewBox", "0 0 975 610").style("width", "100%");
-  th.selectAll("path").data(Y.feats).join("path").attr("d", f => f.d).attr("stroke", "#fff").attr("stroke-width", .8)
-    .attr("fill", f => { const r = Y.byName[f.n]; return !r || r.kind === "T" ? "#ebe8e2" : fillOf(f.n) || "var(--nodata)"; });
+  mapView(box.querySelector("#thumb"), true);
+  const entries = rowsOf().filter(r => S.included[r.n]).sort((a,b) =>
+    Number(!!b.isNew)-Number(!!a.isNew) || a.n.localeCompare(b.n));
+  const results = document.createElement("div");
+  results.className = "returns";
+  results.innerHTML = `<h3>State results</h3>
+    <p class="hint">New states appear first. EV includes district votes. Margins show the lead in percentage points from available county returns. Arrows compare original and revised borders. Painting changes the winner, not these returns. A dash means unavailable.</p>
+    ${entries.map(r => `<div><span><b>${esc(r.ab || "")} · ${esc(r.n)}</b>
+    <small>${esc(r.isNew && !["New York City","Philippines"].includes(r.n) ? "New state" : nicknames[r.ab] || "")}</small></span>
+    <b>${evOf(r.n)} EV</b><span>${marginText(r) || "—"}</span></div>`).join("")}`;
+  box.appendChild(results);
   C.appendChild(box);
 }
 // Adjust EVs: every electoral vote is a marble. Drag one from a state to another (or to the spare jar) to move it.
@@ -660,7 +703,11 @@ function censusPops(cy) {   // census population of every state on this year's m
 }
 function newName(e) { return e.type === "custom" ? e.name : e.type === "island" ? (ISLANDS.find(x => x.id === e.id) || {}).n : e.type === "terr" ? e.id : (PROPOSED.find(x => x.id === e.id) || {}).n; }
 const albers48 = d3.geoAlbers().scale(1300).translate([487.5, 305]);   // the lower-48 part of the map's projection, unclipped (Cuba, Baja)
-const INSETS = {GU: [380, 616], MP: [436, 616], AS: [492, 616], PR: [560, 616], VI: [640, 616]};   // boxes for faraway islands
+// Philippine outline from Natural Earth 1:110m. PSA census counts, most recent at each apportionment.
+ISLANDS.push({id:"PH", n:"Philippines", ab:"PH", from:1900, annex:true,
+  pop:{1900:7635426,1920:10314310,1940:16000303,1950:19234182,1960:27087785,1970:36684000,1980:48098182,1990:60703806,2000:76506928,2010:92337852,2020:109035343},
+  about:"The Philippines became independent in 1946. What if it had joined the Union as one state? Population uses historical census proxies, starting with 1903. No U.S. presidential returns are assumed."});
+const INSETS = {BC: [240, 616], CU: [310, 616], PH: [706, 616], GU: [380, 616], MP: [436, 616], AS: [492, 616], PR: [560, 616], VI: [640, 616]};   // boxes for faraway islands
 function islandFeat(def) {
   const geo = ISLAND_GEO && ISLAND_GEO[def.id]; if (!geo) return null;
   const f = rewind({type: "Feature", geometry: JSON.parse(JSON.stringify(geo))});
@@ -740,6 +787,7 @@ async function applyNew() {
         const rg = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))})), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
         if (f && geoPath(rg)) Object.assign(f, {d: geoPath(rg), c: geoPath.centroid(rb), a: geoPath.area(rb)});
         const left = Y.c.map((c, i) => d3.sum(rest, x => (x.v || [])[i] || 0));
+        Y.byName[s].remaining = left;
         if (e.init && d3.sum(left)) {
           const w = partyForIdx(leaderOf(left)), was = S.assign[s] && S.assign[s].party;
           e.parentWas = e.parentWas || {};
@@ -774,6 +822,7 @@ async function applyNew() {
         const rg = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))})), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
         if (f && geoPath(rg)) Object.assign(f, {d: geoPath(rg), c: geoPath.centroid(rb), a: geoPath.area(rb)});
         const left = Y.c.map((c, i) => d3.sum(rest, x => (x.v || [])[i] || 0));
+        Y.byName[s].remaining = left;
         if (e.init && d3.sum(left)) {
           const w = partyForIdx(leaderOf(left)), was = S.assign[s] && S.assign[s].party;
           e.parentWas = e.parentWas || {};
@@ -913,6 +962,7 @@ function presRight(R) {
     el.insertAdjacentHTML("beforeend", `<div class="detail-hd"><h3>${esc(n)}</h3><button class="icon-btn">×</button></div><div class="hint">${r.kind === "S" ? `${r.hs} House seat${r.hs === 1 ? "" : "s"} in ${Y.y}` : "District of Columbia"}${r.voted ? "" : ` · did not take part in ${Y.y}`}</div>`);
     el.querySelector(".icon-btn").addEventListener("click", () => { sel = null; render(); });
     const add = html => { el.insertAdjacentHTML("beforeend", html); return el.lastElementChild; };
+    if (marginText(r)) add(`<div class="hint">${Y.y} returns · ${marginText(r)}<br>Historical margins ignore paint changes.</div>`);
     add(`<div class="toggle-row"><span>Include in this election</span><input type="checkbox" ${S.included[n] ? "checked" : ""}></div>`)
       .querySelector("input").addEventListener("change", e => { S.included[n] = e.target.checked; change(); });
     if (!sp) {
@@ -1049,6 +1099,13 @@ async function go(y) {   // also rebuilds the year after a state is added or rem
       }
     }
   } catch {}
+  if ([1860,1912,2020,2024].includes(y)) {
+    const cd = await countyData(y);
+    Y.original = {...cd.st};
+    for (const c of Object.values(cd.states || {})) {
+      if (!Y.original[c.n] || cd.geoms.some(g=>g.s===c.n && !g.v)) Y.original[c.n]=[c.R,c.D,c.T-c.R-c.D];
+    }
+  }
   await applyNew();
   sel = null;
   yearControl(); render();

@@ -367,7 +367,7 @@ function bindTools() {
       .classList.toggle("expanded");
     el("full").textContent = expanded ? "Exit" : "⛶ Expand";
   };
-  let pointer = null,
+  let adding = false, pointer = null,
     changed = false,
     frame;
   function paint(e) {
@@ -377,10 +377,10 @@ function bindTools() {
       ?.closest(".cty");
     if (!path) return;
     const f = path.__data__.properties.f;
-    if (selected.has(f) === (mode === "add")) return;
+    if (selected.has(f) === adding) return;
     if (!changed) remember();
     changed = true;
-    if (mode === "add") selected.add(f);
+    if (adding) selected.add(f);
     else selected.delete(f);
     path.classList.toggle("picked", selected.has(f));
     if (!frame)
@@ -390,8 +390,10 @@ function bindTools() {
       });
   }
   svg
+    .on("contextmenu", e => e.preventDefault())
     .on("pointerdown", (e) => {
-      if (mode === "pan" || !e.isPrimary || e.button !== 0) return;
+      if (!e.isPrimary || (e.button !== 2 && (mode === "pan" || e.button !== 0))) return;
+      adding = mode === "add" && e.button === 0;
       pointer = e.pointerId;
       changed = false;
       svg.node().setPointerCapture(pointer);
