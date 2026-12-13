@@ -105,6 +105,36 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 .about p{margin:4px 0}
 </style>
 <link rel="stylesheet" href="elections.css">
+<style>
+#groupChart{font-size:14px;min-width:0;font-variant-numeric:tabular-nums}
+#groupChart .controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:14px 0}
+#groupChart label{display:grid;gap:4px;font-size:12px;font-weight:600;max-width:100%;min-width:0}
+#groupChart select{font:inherit;font-size:14px;font-weight:400;max-width:100%;min-width:0;padding:7px;border:1px solid var(--line);border-radius:7px;color:inherit;background:white}
+#groupChart [hidden]{display:none!important}
+#groupChart .gline{display:grid;grid-template-columns:minmax(100px,1.1fr) minmax(60px,1fr) 49px 49px minmax(65px,1.4fr) 49px;gap:9px;align-items:center;min-height:35px;padding:3px 8px;border-bottom:1px solid var(--line)}
+#groupChart .gline:hover{background:#f1f6fc}
+#groupChart .gline b{font-weight:600;font-size:13px}
+#groupChart .gline strong{text-align:right;font-size:13px}
+#groupChart .ghead{position:sticky;top:0;background:white!important;z-index:1;font-size:12px;font-weight:650}
+#groupChart .ghead span:nth-child(2){grid-column:2}
+#groupChart .ghead span:nth-child(3){grid-column:4/-1;display:flex;justify-content:space-between}
+#groupChart .track{height:13px;background:#dce3ed;display:flex;border-radius:4px;overflow:hidden}
+#groupChart .track i{display:block}
+#groupChart .nation{background:#edf3fc!important}
+#groupChart .plot{display:block;width:100%;touch-action:pan-y}
+#groupChart circle{cursor:pointer;stroke:white;stroke-width:1.4}
+#groupChart circle:focus,#groupChart circle:hover{stroke:#142c50;stroke-width:3}
+#groupChart .readout{background:#edf3fc;padding:10px;border-radius:7px;min-height:42px}
+#groupChart .abbr{display:none}
+#groupChart .notes{font-size:13px;color:var(--muted);margin:10px 0}
+#groupChart .scrollbars{max-height:65vh;overflow:auto}
+@media(max-width:740px){
+#groupChart .gline{grid-template-columns:25px 1fr 39px 39px 1fr 39px;gap:4px;padding:3px 1px}
+#groupChart .gline strong,#groupChart .ghead{font-size:11px}
+#groupChart .abbr{display:inline}#groupChart .fullname{display:none}
+#layer button{padding-inline:6px!important;font-size:12px!important}
+}
+</style>
 </head>
 <body class="swing">
 <header class="top">
@@ -126,9 +156,20 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <div>
     <div class="card summary" id="summary"></div>
     <div class="card mapcard">
-      <div class="maptop"><div class="seg" id="layer"><button data-l="states" class="on">States</button><button data-l="counties">Counties</button><button data-l="trend">Trend</button></div>
+      <div class="maptop"><div class="seg" id="layer"><button data-l="states" class="on">States</button><button data-l="counties">Counties</button><button data-l="trend">Trend</button><button data-l="groups">Group graph</button></div>
         <span class="trc" id="trc" hidden><select id="trgeo"><option value="s">States</option><option value="c">Counties</option></select> <select id="trg"></select> <select id="try0"><option>2016</option><option>2020</option></select> → <select id="try1"><option>2020</option><option selected>2024</option></select> <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="trrel"> compared with the nation</label></span>
         <div class="legend" id="legend"></div></div>
+      <section id="groupChart" hidden aria-label="State comparisons by demographic group">
+        <div class="controls">
+          <label>Voter group<select id="chartGroup"></select></label>
+          <label>Graph<select id="chartType"><option value="bars">State bars</option><option value="scatter">Scatterplot</option></select></label>
+          <label id="chartOrderLabel">Sort by<select id="chartOrder"><option value="t">Highest turnout</option><option value="d">Highest Democratic share</option><option value="r">Highest GOP share</option><option value="n">State name</option></select></label>
+          <label id="chartPartyLabel" hidden>Vertical axis<select id="chartParty"><option value="r">GOP share</option><option value="d">Democratic share</option></select></label>
+        </div>
+        <div id="groupNotes" class="notes"></div>
+        <div id="chartContent"></div>
+        <p class="notes">Turnout is the percentage of voting-age citizens in this group who voted. Party shares use all votes cast by the group. Gray shows other votes. These state estimates respond to the Swingometer controls.</p>
+      </section>
       <svg class="map" id="map" viewBox="0 0 975 610"></svg>
       <div class="note" id="splits"></div>
     </div>
@@ -352,7 +393,9 @@ function update() {
   LASTS = S;
   d3.select("#trc").property("hidden", layer !== "trend");
   if (layer !== "trend" && LEG) d3.select("#legend").html(LEG);
-  if (layer === "counties") drawCounties(); else if (layer === "trend") drawTrend(); else drawMap(S, E);
+  document.getElementById("groupChart").hidden = layer !== "groups";
+  d3.selectAll("#map,#legend,#splits").style("display",layer==="groups"?"none":null);
+  if (layer === "groups") drawGroupChart(); else if (layer === "counties") drawCounties(); else if (layer === "trend") drawTrend(); else drawMap(S, E);
   trendText();
   drawTable(S, N, V);
   if (OPEN) refreshPanel();
@@ -386,6 +429,10 @@ function countyResult(f, sh) {   // a county under the current sliders (sh), fro
   return {T, D, R, m: (R - D) / T, m0: B ? (B[48] - 2 * B[49] - B[50]) / B[48] : (R0 - D0) / T0};
 }
 function drawCounties() {
+  if (YR !== 2024 && !CGEO[YR]) {
+    d3.select("#splits").text("County boundaries unavailable. State results and the group graph are still available.");
+    return;
+  }
   if (!CF) {
     svg.selectAll("*").remove();
     const cg = YR === 2024 ? GEO : CGEO[YR], feats = topojson.feature(cg, YR === 2024 ? cg.objects.counties : cg.objects.c).features.map(rewind);
@@ -604,7 +651,7 @@ const resetVals = () => BASE.map(b => ({h: b.h / b.v, t: b.v / b.c}));
 async function setYear(y) {
   y = YEARS[y] ? +y : 2024;
   const [sw, cg] = await Promise.all([CACHE[y] || d3.json("data/" + YEARS[y].file + DV),
-    y === 2024 || CGEO[y] ? null : d3.json(`data/h/${y}.json` + DV).then(d => d.topo)]);
+    y === 2024 || CGEO[y] ? null : d3.json(y === 2016 ? "https://zachzc3.github.io/politics/data/h/2016.json" : `data/h/${y}.json` + DV).then(d => d.topo).catch(() => null)]);
   CACHE[y] = sw; sw.y = y; if (cg) CGEO[y] = cg;
   YR = y; Y = YEARS[y]; SW = y===2024 ? applyAllocation(sw) : sw;
   document.getElementById("apportion").hidden=!SW.modeled;
@@ -619,9 +666,71 @@ async function setYear(y) {
   CF = null; svg.selectAll("*").remove(); ADJ = {}; LIKE = {}; OPEN = null; d3.select("#stcard").property("hidden", true);
   buildCells();
   const B = runShift(ZERO(), false); BASES = B; BASE = nationalOf(B);
+  const selector=document.getElementById("chartGroup"), previous=selector.value;
+  selector.replaceChildren(...d3.range(NS).map(i=>new Option(slotName(i),i)));
+  selector.value=previous||"0";
   groupsUI(); cur = resetVals(); setSliders();
   likeCtl(d3.select("#nlike"), "n", null, (sc, T, turn, flat) => applyLike(Object.keys(SW.states), sc, T, turn, flat));
   update();
+}
+function drawGroupChart() {
+  if (!LASTS || layer !== "groups") return;
+  const group = +document.getElementById("chartGroup").value;
+  const scatter = document.getElementById("chartType").value === "scatter";
+  const order = document.getElementById("chartOrder").value;
+  const party = document.getElementById("chartParty").value;
+  document.getElementById("chartOrderLabel").hidden = scatter;
+  document.getElementById("chartPartyLabel").hidden = !scatter;
+  const metrics = (g,n,po) => ({n,po,t:g.c ? g.v/g.c : null,d:g.v ? g.h/g.v : null,r:g.v ? Math.max(0,(g.v-g.h-g.o)/g.v) : null});
+  const rows = Object.values(LASTS).map(s=>metrics(s.g[group],s.d.n,s.d.po));
+  const us = metrics(nationalOf(LASTS)[group],"United States","US");
+  const value = x => x == null ? "—" : pct(x);
+  const describe = x => x.n+" · Turnout "+value(x.t)+" · DEM "+value(x.d)+" · GOP "+value(x.r);
+  const content = document.getElementById("chartContent");
+  const scroll = content.querySelector(".scrollbars")?.scrollTop || 0;
+  document.getElementById("groupNotes").textContent = YR+" · "+slotName(group)+" · 50 states + DC · Modeled estimates";
+  const bar = x => `<div class="gline${x===us?" nation":""}" title="${describe(x)}" aria-label="${describe(x)}">
+    <b><span class="fullname">${x.n}</span><span class="abbr">${x.po}</span></b>
+    <div class="track"><i style="background:#526987;width:${100*x.t}%"></i></div><strong>${value(x.t)}</strong>
+    <strong style="color:var(--dem)">${value(x.d)}</strong>
+    <div class="track" style="justify-content:space-between"><i style="background:var(--dem);width:${100*x.d}%"></i><i style="background:var(--rep);width:${100*x.r}%"></i></div>
+    <strong style="color:var(--rep)">${value(x.r)}</strong></div>`;
+  const headings = '<div class="gline ghead"><span>State</span><span>Turnout</span><span><b style="color:var(--dem)">DEM</b><b style="color:var(--rep)">GOP</b></span></div>';
+  rows.sort((a,b)=>(order==="n"?0:(b[order]??-1)-(a[order]??-1))||a.n.localeCompare(b.n));
+  content.innerHTML = headings+bar(us);
+  if (!scatter) {
+    content.insertAdjacentHTML("beforeend",'<div class="scrollbars" tabindex="0" aria-label="State bars">'+rows.map(bar).join("")+'</div>');
+    content.lastElementChild.scrollTop = scroll;
+    return;
+  }
+  const list=rows.filter(x=>x.t!=null&&x[party]!=null);
+  const W=Math.max(295,content.clientWidth),H=Math.min(510,Math.max(320,W*.56)),bottom=H-44;
+  const extent=d3.extent(list,a=>a.t);
+  const x=d3.scaleLinear().domain(extent[0]===extent[1]?[0,1]:extent).nice(5).range([56,W-23]);
+  const y=d3.scaleLinear().domain([0,1]).range([bottom,20]);
+  const chart=d3.select(content).append("svg").attr("class","plot").attr("viewBox",`0 0 ${W} ${H}`);
+  const axis=(transform,fn)=>chart.append("g").attr("transform",transform).call(fn.tickFormat(d3.format(".0%"))).attr("font-size",12);
+  axis(`translate(0,${bottom})`,d3.axisBottom(x).ticks(W<460?4:8));
+  axis("translate(47,0)",d3.axisLeft(y).ticks(5).tickSize(47-W+12)).selectAll("line").attr("stroke","#e1e8f1");
+  const label=(X,Y,s)=>chart.append("text").attr("x",X).attr("y",Y).attr("fill","#415771").attr("font-size",12).text(s);
+  label(48,13,party==="d"?"Democratic vote share":"GOP vote share");
+  label(W/2,H-5,"Turnout").attr("text-anchor","middle");
+  chart.append("path").attr("d",`M${x(us.t)},20V${bottom}M47,${y(us[party])}H${W-12}`).attr("stroke","#7688a2").attr("stroke-dasharray","5 4").attr("fill","none");
+  const readout=d3.select(content).append("div").attr("class","readout").text("Hover, tap or focus a dot to see state estimates. Dashed lines mark the national averages.");
+  const points=chart.selectAll("circle").data(list).join("circle")
+    .attr("cx",a=>x(a.t)).attr("cy",a=>y(a[party])).attr("r",W<460?5:6)
+    .attr("fill",party==="d"?"var(--dem)":"var(--rep)").attr("fill-opacity",.82)
+    .attr("tabindex",0).attr("aria-label",describe)
+    .on("pointerenter focus click",(_,a)=>readout.text(describe(a)));
+  points.append("title").text(describe);
+  const used=list.map(a=>[x(a.t)-6,y(a[party])-6,x(a.t)+6,y(a[party])+6]);
+  for(const a of list){
+    for(const [dx,dy] of [[8,4],[-27,4],[-9,-9],[-9,19]]){
+      const l=x(a.t)+dx,b=y(a[party])+dy;
+      if(l<48||l+20>W-8||b<30||b>bottom-2||used.some(r=>l<r[2]&&l+20>r[0]&&b-11<r[3]&&b+2>r[1]))continue;
+      used.push([l,b-11,l+20,b+2]);label(l,b,a.po).attr("pointer-events","none");break;
+    }
+  }
 }
 let LEG = null;
 Promise.all([d3.json("data/geo.json" + DV), d3.json("data/religion.json" + DV)]).then(async ([geo, rel]) => {
@@ -645,6 +754,16 @@ Promise.all([d3.json("data/geo.json" + DV), d3.json("data/religion.json" + DV)])
   for (const y of TY) {
     CACHE[y] = await d3.json("data/" + YEARS[y].file + DV); CACHE[y].y = y;
     SW = CACHE[y]; buildCells(); const B = runShift(ZERO(), false); TREND[y] = {N: nationalOf(B), S: B, C: countyBase()};
+  }
+  d3.selectAll("#groupChart select").on("change",function(){
+    const bars=document.querySelector("#groupChart .scrollbars");
+    if(bars)bars.scrollTop=0;
+    drawGroupChart();
+  });
+  window.addEventListener("resize",drawGroupChart);
+  if(new URLSearchParams(location.search).get("view")==="groups"){
+    layer="groups";
+    d3.selectAll("#layer button").classed("on",function(){return this.dataset.l===layer});
   }
   window.addEventListener("hashchange", () => setYear(location.hash.slice(1)));
   setYear(location.hash.slice(1) || 2024);
