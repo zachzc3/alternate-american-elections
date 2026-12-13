@@ -71,16 +71,17 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 #tip{position:fixed;pointer-events:none;z-index:99;display:none;background:rgba(28,27,24,.95);color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 </style>
 <link rel="stylesheet" href="builder.css">
+<script src="ct.js"></script>
 <script src="proposed.js"></script>
 </head>
 <body>
 <div class="wrap">
-  <button class="btn" id="menu">☰　AAE · Elections</button><nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a class="on" href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <button class="btn" id="menu">☰　AAE · Elections</button><nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a class="on" href="designer.html">Design a State</a><a href="nation.html">Redesign America</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
 
   <header class="hero">
     <div><h1>Design a State</h1><p>Paint counties or start with a preset. See how the election changes.</p></div>
     <div class="row"><a class="btn accent" style="text-decoration:none;color:white" href="nation.html">Redesign America →</a><select class="sel-inp" aria-label="Start with a preset" id="preset"><option value="">Explore presets</option><optgroup label="Redesign America">
-<option value="map:capital">Nearest capital</option><option value="map:river">Natural borders · rivers</option><option value="map:balance">Equal population</option><option value="map:R">GOP gerrymander</option><option value="map:D">Democratic gerrymander</option><option value="map:demographics">Demographic proportionality</option><option value="map:swing">Swing states</option></optgroup></select>
+<option value="map:capital">Nearest capital</option><option value="map:river">Natural borders · rivers</option><option value="map:most-compact">Most Compact</option><option value="map:balance">Equal population</option><option value="map:R">GOP gerrymander</option><option value="map:D">Democratic gerrymander</option><option value="map:demographics">Demographic proportionality</option><option value="map:swing">Swing states</option></optgroup></select>
     <button class="btn" id="files">My designs</button><button class="btn accent" id="share">Share</button></div>
   </header>
 
@@ -299,6 +300,7 @@ Promise.all([
   d3.json('data/h/2020.json'),
   d3.json('data/results.json'),
 ]).then(([h, res]) => {
+  Object.assign(res.counties,CT_COUNTIES);
   const feats = topojson.feature(h.topo, h.topo.objects.c).features.map(rewind);
   const stMesh = topojson.mesh(h.topo, h.topo.objects.s, (a, b) => a !== b);
   const stFeats = topojson.feature(h.topo, h.topo.objects.s).features.map(rewind);
