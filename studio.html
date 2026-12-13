@@ -152,7 +152,7 @@ footer li{margin:3px 0}
 <body class="election">
 <header class="top">
   <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
-  <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a aria-current="page" class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a aria-current="page" class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="nation.html">Redesign America</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
   <h1 id="h1">Make Your Own Election</h1>
   <div class="sub">Choose an election from 1788 to 2024. Paint states, split electoral votes or add a party. Each year saves separately in this browser.</div>
 </header>
@@ -178,6 +178,7 @@ footer li{margin:3px 0}
 <div id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="ct.js"></script>
 <script src="proposed.js?v=20261211b"></script>
 <script>
 "use strict";
@@ -682,7 +683,7 @@ async function countyData(y) {   // {geoms: [{s, n, v, g, pop}], topo, st: {stat
   if (!h || !h.topo || !h.topo.objects.c) return COUNTY_CACHE[y] = {geoms: [], topo: null, st: {}, pop: {}};
   const res = y === 2024 ? await d3.json("data/results.json" + DV).catch(() => null) : null;
   const geoms = h.topo.objects.c.geometries.map(g => {
-    const p = g.properties || {}; let v = p.v; const rc = res && res.counties[p.f];
+    const p = g.properties || {}; let v = p.v; const rc = res && (CT_COUNTIES[p.f] || res.counties[p.f]);
     if (res) v = rc ? [rc.R, rc.D, Math.max(0, rc.T - rc.R - rc.D)] : null;
     return {s: (p.s || "").replace(/ Territory$/, ""), n: p.n || "", f: p.f || "", v, g, pop: rc ? rc.pop : 0};
   });

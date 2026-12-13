@@ -25,7 +25,9 @@ const $ = (id) => document.getElementById(id),
       .replaceAll("<", "&lt;")
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;");
-const fixed = ["Alaska", "Hawaii", "Connecticut", "District of Columbia"];
+const fixed = ["Alaska", "Hawaii", "District of Columbia"];
+const DC = fixed.indexOf("District of Columbia"),
+  FIRST = fixed.length;
 const categories = [
   "White",
   "Black",
@@ -65,6 +67,13 @@ const presets = {
     "Make crossings of mapped rivers costly when growing the new states.",
   ],
   city: [35, 40, 0, 0, "Start at the largest counties by population."],
+  "most-compact": [
+    0,
+    100,
+    0,
+    0,
+    "Maximize compactness by shortening shared boundaries relative to state area. Whole counties stay connected.",
+  ],
   compact: [15, 100, 0, 0, "Spread out centers and minimize boundary edges."],
   area: [95, 35, 0, 0, "Balance geographic area instead of residents."],
   random: [10, 5, 0, 0, "Start at random counties with uneven growth costs."],
@@ -155,7 +164,7 @@ const table = (h, r) =>
   "</table>";
 const dot = (c) => `<i class="dot" style="background:${c}"></i>`;
 const hue = (i) =>
-  i === 3
+  i === DC
     ? "#8290a5"
     : `hsl(${(i * 137.508 + 178) % 360} 49% ${[61, 71, 55][i % 3]}%)`;
 const distance = (a, b) => d3.geoDistance(a, b) * 6371;
@@ -291,13 +300,32 @@ function divide(pool, count, a, titles, measure, rand, w) {
 }
 
 function generate() {
+  if ($("preset").value !== "most-compact") return generateOnce(0);
+  // Compare several independent connected starts using the displayed metric.
+  const attempts = +$("count").value > 100 ? 2 : 4;
+  let best,
+    bestScore = -1;
+  for (let i = 0; i < attempts; i++) {
+    const candidate = generateOnce(i * 7919);
+    const score = d3.mean(
+      seats(candidate.a).filter((s) => s.id !== DC),
+      (s) => compactness(s.area, perimeter(s.members).length),
+    );
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+function generateOnce(offset) {
   const style = $("preset").value,
     w = fields.map((_, i) => +$("w" + i).value / 100);
   const n = ["original", "capital"].includes(style)
     ? 50
     : Math.min(435, Math.max(5, Math.round(+$("count").value) || 50));
   $("count").value = n;
-  let seed = +$("seed").value >>> 0;
+  let seed = (+$("seed").value + offset) >>> 0;
   const rand = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   const eligible = all(),
@@ -308,9 +336,9 @@ function generate() {
   if (style === "original")
     return { a: original.slice(), names: originalNames.slice() };
   const measure = style === "area" ? "area" : "pop";
-  const goal = d3.sum(eligible, (i) => rows[i][measure]) / (n - 3);
+  const goal = d3.sum(eligible, (i) => rows[i][measure]) / (n - (FIRST - 1));
   if (["balance", "area"].includes(style)) {
-    divide(eligible, n - 3, a, titles, measure, rand, w);
+    divide(eligible, n - (FIRST - 1), a, titles, measure, rand, w);
     refine(a, summary(a), style, w, measure, goal, rand);
     return { a, names: titles };
   }
@@ -341,7 +369,7 @@ function generate() {
         const count = Math.round(n * shares[g]);
         let chosen = 0;
         for (const i of pool) {
-          if (chosen >= count || seeds.length >= n - 4) break;
+          if (chosen >= count || seeds.length >= n - FIRST) break;
           const r = rows[i];
           if (
             r.groups[g] <= r.pop * 0.5 ||
@@ -355,7 +383,7 @@ function generate() {
         }
       }
     }
-    while (seeds.length < n - 3) {
+    while (seeds.length < n - (FIRST - 1)) {
       let i;
       if (style === "city") i = pool[seeds.length];
       else if (style === "random" || !seeds.length) {
@@ -393,14 +421,14 @@ function generate() {
         if (!frontier.has(j)) frontier.set(j, new Map());
         const options = frontier.get(j);
         const cost =
-          distance(centers[id - 4], rows[j].center) *
+          distance(centers[id - FIRST], rows[j].center) *
             (style === "random" ? 0.3 + 1.5 * rand() : 1) +
           w[2] * 480 * rivers.has(edge(i, j)) +
           w[3] * 550 * (rows[i].ab !== rows[j].ab);
         options.set(id, Math.min(cost, options.get(id) ?? Infinity));
       }
   }
-  seeds.forEach((i, k) => visit(i, k + 4));
+  seeds.forEach((i, k) => visit(i, k + FIRST));
   while (frontier.size) {
     let best = Infinity,
       win,
@@ -428,9 +456,43 @@ function generate() {
     refine(a, states, style, w, measure, goal, rand);
   return { a, names: titles };
 }
+// TopoJSON arcs are shared by both counties, so interior arcs cancel.
+let lengths;
+function measureBorders() {
+  lengths = topo.arcs.map((_, i) =>
+    d3.geoLength(topojson.feature(topo, { type: "LineString", arcs: [i] })),
+  );
+  for (const c of rows) {
+    c.arcs = geoms[c.i].arcs.flat(Infinity).map((i) => (i < 0 ? ~i : i));
+  }
+}
+function perimeter(members) {
+  const edges = new Set();
+  for (const c of members)
+    for (const i of c.arcs)
+      if (edges.has(i)) edges.delete(i);
+      else edges.add(i);
+  return { edges, length: d3.sum(edges, (i) => lengths[i]) };
+}
+function compactness(area, length) {
+  return length > 0 ? (4 * Math.PI * area) / (length * length) : 0;
+}
+function toggle(border, c) {
+  for (const i of c.arcs) {
+    if (border.edges.delete(i)) border.length -= lengths[i];
+    else {
+      border.edges.add(i);
+      border.length += lengths[i];
+    }
+  }
+}
 function refine(a, states, style, w, measure, goal, rand) {
+  const borders =
+    style === "most-compact"
+      ? states.map((_, k) => perimeter(rows.filter((c) => a[c.i] === k)))
+      : null;
   const counts = categories.map(
-    (_, g) => states.filter((s, i) => i !== 3 && majority(s) === g).length,
+    (_, g) => states.filter((s, i) => i !== DC && majority(s) === g).length,
   );
   const desired = shares.map((x) => x * (states.length - 1));
   const cost = (s) => {
@@ -468,11 +530,26 @@ function refine(a, states, style, w, measure, goal, rand) {
       let best = -0.000001,
         to;
       for (const k of new Set(adj[i].map((j) => a[j]))) {
-        if (k === from || k < 4) continue;
+        if (k === from || k < FIRST) continue;
         const t = states[k],
           m1 = majority(s),
           m2 = majority(t);
         let delta = -cost(s) - cost(t);
+        if (borders) {
+          const left = borders[from],
+            right = borders[k];
+          const before =
+            compactness(s.area, left.length) +
+            compactness(t.area, right.length);
+          toggle(left, c);
+          toggle(right, c);
+          const after =
+            compactness(s.area - c.area, left.length) +
+            compactness(t.area + c.area, right.length);
+          toggle(left, c);
+          toggle(right, c);
+          delta += w[1] * (before - after);
+        }
         change(s, c, -1);
         change(t, c, 1);
         delta += cost(s) + cost(t);
@@ -490,7 +567,7 @@ function refine(a, states, style, w, measure, goal, rand) {
         for (const j of adj[i])
           delta +=
             ((a[j] === from) - (a[j] === k)) *
-            (0.025 * w[1] -
+            ((borders ? 0 : 0.025) * w[1] -
               0.08 * w[2] * rivers.has(edge(i, j)) -
               0.06 * w[3] * (c.ab !== rows[j].ab));
         if (delta < best) {
@@ -504,6 +581,10 @@ function refine(a, states, style, w, measure, goal, rand) {
         change(s, c, -1);
         change(t, c, 1);
         for (const v of [s, t]) if (majority(v) >= 0) counts[majority(v)]++;
+        if (borders) {
+          toggle(borders[from], c);
+          toggle(borders[to], c);
+        }
         a[i] = to;
         moved++;
       }
@@ -516,11 +597,13 @@ const endpoint = "https://zachzc3.github.io/politics/data/h/";
 function seats(a) {
   const sums = summary(a),
     house = huntingtonHill(
-      Object.fromEntries(sums.flatMap((s, i) => (i === 3 ? [] : [[i, s.pop]]))),
+      Object.fromEntries(
+        sums.flatMap((s, i) => (i === DC ? [] : [[i, s.pop]])),
+      ),
       435,
     );
   sums.forEach((s, i) => {
-    s.ev = i === 3 ? 3 : house[i] + 2;
+    s.ev = i === DC ? 3 : house[i] + 2;
     s.id = i;
     s.members = [];
   });
@@ -576,7 +659,7 @@ const color = (i) => {
     case "majority":
       return colors[majority(s)] || colors[6];
     case "pop":
-      return i === 3
+      return i === DC
         ? "#cbd3df"
         : d3.interpolateRdYlBu(Math.min(0.99, s.pop / target / 2));
     default:
@@ -587,14 +670,15 @@ function selectState(i) {
   pick = i;
   $("pick").value = i;
   $("name").value = names[i];
-  $("name").disabled = i < 4;
+  $("name").disabled = i < FIRST;
   const s = states[i],
     v = results.votes[i],
     data = cache[year];
   $("detail").innerHTML =
     pair("Residents", fmt(s.pop)) +
+    pair("Compactness", pct(compactness(s.area, perimeter(s.members).length))) +
     pair("Counties", s.n) +
-    pair("House seats", i === 3 ? 0 : s.ev - 2) +
+    pair("House seats", i === DC ? 0 : s.ev - 2) +
     pair("Electoral votes", s.ev) +
     pair(year + " margin", margin(v)) +
     data.labels.map((l, j) => pair(esc(l), fmt(v.v[j]))).join("") +
@@ -606,7 +690,7 @@ function selectState(i) {
       .map((l, j) => pair(dot(colors[j]) + l, pct(s.groups[j] / s.pop)))
       .join("") +
     "<small>Hispanic includes all races. Other categories exclude Hispanic residents.</small>";
-  $("single").disabled = i < 4;
+  $("single").disabled = i < FIRST;
   selection.attr(
     "d",
     path(
@@ -626,7 +710,7 @@ function render() {
   const data = cache[year],
     total = 435 + 2 * (states.length - 1) + 3;
   target = basePop / (states.length - 1);
-  const run = states.filter((s) => s.id !== 3);
+  const run = states.filter((s) => s.id !== DC);
   const winners = run.filter((s) => results.votes[s.id].win >= 0);
   const carried = data.labels.map(
     (_, i) => winners.filter((s) => results.votes[s.id].win === i).length,
@@ -682,6 +766,12 @@ function render() {
     ) +
     pair("House", 435) +
     pair("Senate", 2 * run.length) +
+    pair(
+      "Compactness",
+      pct(
+        d3.mean(run, (s) => compactness(s.area, perimeter(s.members).length)),
+      ),
+    ) +
     pair("Internal links", pct(keep)) +
     "<hr><small>States carried · Senate proxy</small>" +
     data.abbr
@@ -778,6 +868,18 @@ function remember() {
   future = [];
 }
 function load(o) {
+  // Earlier maps used slot 2 for Connecticut and slot 3 for DC.
+  if (
+    o?.names?.[2] === "Connecticut" &&
+    o.names[3] === "District of Columbia" &&
+    Array.isArray(o.a)
+  ) {
+    const swap = (i) => (i === 2 ? 3 : i === 3 ? 2 : i);
+    o.names[2] = "District of Columbia";
+    o.names[3] = "Connecticut";
+    o.a = o.a.map(swap);
+    o.pick = swap(o.pick);
+  }
   if (
     !o ||
     !Array.isArray(o.names) ||
@@ -791,7 +893,7 @@ function load(o) {
         v.length > 48 ||
         !v.trim() ||
         /[<>&"]/.test(v) ||
-        (i < 4 && fixed[i] !== v),
+        (i < FIRST && fixed[i] !== v),
     ) ||
     new Set(o.names).size !== o.names.length ||
     new Set(o.a).size !== o.names.length ||
@@ -799,7 +901,7 @@ function load(o) {
       (v, i) =>
         !Number.isInteger(v) ||
         v >= o.names.length ||
-        (valid(i) ? v < 4 : v !== rows[i].fixed),
+        (valid(i) ? v < FIRST : v !== rows[i].fixed),
     )
   )
     throw Error("Invalid map");
@@ -820,7 +922,7 @@ function load(o) {
   pick =
     Number.isInteger(o.pick) && o.pick >= 0 && o.pick < names.length
       ? o.pick
-      : 4;
+      : FIRST;
   $("count").value = names.length - 1;
   render();
 }
@@ -840,7 +942,7 @@ function rebuild() {
 function paint(i) {
   if (
     !valid(i) ||
-    pick < 4 ||
+    pick < FIRST ||
     owner[i] === pick ||
     !adj[i].some((j) => owner[j] === pick) ||
     !connected(i, owner)
@@ -958,7 +1060,7 @@ function bind() {
   $("pick").onchange = (e) => selectState(+e.target.value);
   $("name").onchange = (e) => {
     const name = e.target.value.trim();
-    if (pick < 4 || !name || /[<>&"]/.test(name) || names.includes(name)) {
+    if (pick < FIRST || !name || /[<>&"]/.test(name) || names.includes(name)) {
       e.target.value = names[pick];
       return;
     }
@@ -1083,7 +1185,7 @@ function bind() {
   };
   $("studio").onclick = () => {
     const used = new Set(originalNames);
-    const custom = states.slice(4).map((s) => {
+    const custom = states.slice(FIRST).map((s) => {
       let name = names[s.id];
       while (used.has(name) || Object.hasOwn(Object.prototype, name))
         name = "New " + name;
@@ -1093,7 +1195,7 @@ function bind() {
         type: "custom",
         id: "nation_" + s.id,
         name,
-        ab: "N" + (s.id - 3),
+        ab: "N" + (s.id - FIRST + 1),
         fips: group.map((c) => c.f),
         population: s.pop,
         init: true,
@@ -1119,13 +1221,65 @@ function bind() {
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 }
+// The historical topology has gaps on interstate seams. Use shared
+// Census cartographic boundaries for the contiguous states and retain
+// the archive's Alaska and Hawaii units in their original FIPS order.
+function seamless(base, atlas) {
+  const byId = new Map(atlas.objects.counties.geometries.map((g) => [g.id, g]));
+  const decode = (t) =>
+    t.arcs.map((arc) => arc.map(topojson.transform(t.transform)));
+  const arcs = decode(atlas),
+    offset = arcs.length;
+  arcs.push(...decode(base));
+  const shift = (a) =>
+    Array.isArray(a) ? a.map(shift) : a < 0 ? a - offset : a + offset;
+  const geometries = base.objects.c.geometries.map((g) => {
+    const f = g.properties.f;
+    const match = /^(02|15)/.test(f) ? null : byId.get(f);
+    return {
+      ...(match || g),
+      properties: g.properties,
+      arcs: match ? match.arcs : shift(g.arcs),
+    };
+  });
+  return {
+    type: "Topology",
+    arcs,
+    objects: { c: { type: "GeometryCollection", geometries } },
+  };
+}
+function repairConnecticut() {
+  // Shared arcs in us-atlas 3, retained locally for offline fallback.
+  const links = {
+    "09015": ["44003", "44007", "25027"],
+    "09011": ["44003", "44009"],
+    "09001": ["36119", "36079", "36027"],
+    "09013": ["25013", "25027"],
+    "09005": ["25003", "25013", "36027"],
+    "09003": ["25013"],
+  };
+  const ids = new Map(rows.map((c) => [c.f, c.i]));
+  for (const [f, neighbors] of Object.entries(links))
+    for (const other of neighbors) {
+      const i = ids.get(f),
+        j = ids.get(other);
+      if (!adj[i].includes(j)) {
+        adj[i].push(j);
+        adj[j].push(i);
+      }
+    }
+}
 async function init() {
+  const boundaries = d3
+    .json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json")
+    .catch(() => null);
   const [h, res, extra, census] = await Promise.all(
     ["h/2020", "results", "nation", "census2020"].map((s) =>
       d3.json("data/" + s + ".json"),
     ),
   );
-  topo = h.topo;
+  const atlas = await boundaries;
+  topo = atlas ? seamless(h.topo, atlas) : h.topo;
   geoms = topo.objects.c.geometries;
   features = topojson.feature(topo, topo.objects.c).features.map(rewind);
   capitals = extra.caps;
@@ -1137,11 +1291,12 @@ async function init() {
     v24 = [];
   rows = features.map((f, i) => {
     const { n: name, s: state, f: id, v } = f.properties,
-      rc = res.counties[id],
+      rc = CT_COUNTIES[id] || res.counties[id],
       ab = res.states[id.slice(0, 2)].po;
     geoms[i].index = i;
     f.index = i;
-    const [pop, ...groups] = extra.counts[i] || [0, 0, 0, 0, 0, 0];
+    const [pop, ...groups] = CT_COUNTIES[id]?.counts ||
+      extra.counts[i] || [0, 0, 0, 0, 0, 0];
     groups.push(pop - d3.sum(groups));
     v20.push(v);
     v24.push(rc ? [rc.R, rc.D] : null);
@@ -1197,12 +1352,14 @@ async function init() {
     colors: ["#bd3d38", "#2166ac"],
     note: "2020 · Two-party returns",
   };
+  measureBorders();
   adj = topojson.neighbors(geoms).map((ns) => ns.filter(valid));
+  repairConnecticut();
   connectIslands();
   original = rows.map((c) => originalNames.indexOf(c.state));
-  basePop = d3.sum(rows, (c) => (c.fixed === 3 ? 0 : c.pop));
+  basePop = d3.sum(rows, (c) => (c.fixed === DC ? 0 : c.pop));
   shares = categories.map(
-    (_, i) => d3.sum(rows, (c) => (c.fixed === 3 ? 0 : c.groups[i])) / basePop,
+    (_, i) => d3.sum(rows, (c) => (c.fixed === DC ? 0 : c.groups[i])) / basePop,
   );
   mapPaths = root
     .selectAll("path")
