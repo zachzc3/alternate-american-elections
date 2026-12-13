@@ -284,7 +284,8 @@ function defaults() {
     priorNominee: y === 1788 ? "(none: first election)" : prev ? prev[0] : "", priorParty: prev ? prev[1] : ""};
   return S0;
 }
-const KEY = y => "studio_v1_" + y;
+const nationMode = new URLSearchParams(location.search).get("nation")==="1";
+const KEY = y => (nationMode?"nation_studio_v1_":"studio_v1_") + y;
 function save() { try { localStorage.setItem(KEY(Y.y), JSON.stringify(S)); } catch (e) {} }
 function loadSaved(y) { try { const raw = localStorage.getItem(KEY(y)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 
@@ -832,6 +833,7 @@ async function applyNew() {
       if (def.remove) continue;   // a smaller country: no new state, the land is simply gone
     }
     info.pop = Math.round(pop);
+    if (nationMode && Number.isFinite(e.population)) pop=e.population;
     if (pop > 0) scen[name] = pop; else fixedNew[name] = 1;
     built.push({e, row, feat, info});
   }
@@ -1087,9 +1089,16 @@ async function go(y) {   // also rebuilds the year after a state is added or rem
   if (!IDX.some(e => e.y === y)) y = 2024;
   await loadYear(y);
   S = loadSaved(y) || defaults();
+  if (nationMode && y===2024 && sessionStorage.getItem("nation-transfer")) {
+    S=defaults();
+    S.newStates=JSON.parse(sessionStorage.getItem("nation-transfer"));
+    S.districts={};
+    sessionStorage.removeItem("nation-transfer");
+    save();
+  }
   try {
     const pend = localStorage.getItem("aae_pending_custom_state");
-    if (pend) {
+    if (pend && !nationMode) {
       localStorage.removeItem("aae_pending_custom_state");
       const cs = JSON.parse(pend);
       if (cs && cs.name && Array.isArray(cs.fips) && cs.fips.length) {

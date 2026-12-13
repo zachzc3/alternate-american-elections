@@ -79,7 +79,8 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 
   <header class="hero">
     <div><h1>Design a State</h1><p>Paint counties or start with a preset. See how the election changes.</p></div>
-    <div class="row"><select class="sel-inp" aria-label="Start with a preset" id="preset"><option value="">Explore presets</option></select>
+    <div class="row"><a class="btn accent" style="text-decoration:none;color:white" href="nation.html">Redesign America →</a><select class="sel-inp" aria-label="Start with a preset" id="preset"><option value="">Explore presets</option><optgroup label="Redesign America">
+<option value="map:capital">Nearest capital</option><option value="map:river">Natural borders · rivers</option><option value="map:balance">Equal population</option><option value="map:R">GOP gerrymander</option><option value="map:D">Democratic gerrymander</option><option value="map:demographics">Demographic proportionality</option><option value="map:swing">Swing states</option></optgroup></select>
     <button class="btn" id="files">My designs</button><button class="btn accent" id="share">Share</button></div>
   </header>
 
@@ -179,6 +180,9 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:860px}
 
 <script src="builder.js?v=erase"></script>
 <script>
+document.getElementById("preset").addEventListener("change",e=>{
+ if(e.target.value.startsWith("map:"))location.href="nation.html?preset="+encodeURIComponent(e.target.value.slice(4))
+});
 function rewindRing(ring, dir){
   let area = 0;
   for(let i = 0, n = ring.length; i < n; i++){
