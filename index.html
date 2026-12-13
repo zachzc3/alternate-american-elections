@@ -11,6 +11,7 @@
         location.replace("simulator.html" + location.search + location.hash);
     </script>
     <link rel="stylesheet" href="population.css" />
+    <link rel="stylesheet" href="mix.css" />
   </head>
   <body>
     <header>
@@ -47,6 +48,7 @@
           </p>
         </div>
         <div class="actions">
+          <button id="combine">Combine timelines</button>
           <button id="population">Population</button>
           <button id="compare">⇄　Compare</button
           ><button class="primary" id="create">＋　New branch</button>
@@ -112,10 +114,14 @@
       <div id="pair"></div>
     </dialog>
     <script src="isthmus.js?v=islands"></script>
-    <script src="timeline.js?v=population"></script>
+    <script src="forks.js"></script>
+    <script src="timeline.js?v=forks"></script>
     <dialog id="populationLab" aria-labelledby="labTitle"></dialog>
     <script src="proposed.js"></script>
     <script src="election.js"></script>
     <script src="population.js?v=elections"></script>
+    <dialog id="mix" aria-label="Combine timelines"></dialog>
+    <script src="map-studio/state_paths.js"></script>
+    <script src="mix.js"></script>
   </body>
 </html>
