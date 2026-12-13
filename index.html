@@ -46,11 +46,6 @@ header.hero p{margin:0; color:var(--muted); max-width:860px; font-size:14.5px}
 }
 
 /* Branching timeline SVG */
-.tree-wrap{overflow-x:auto}
-#treeSvg{width:100%; min-width:740px; height:158px; display:block}
-.branch-node{cursor:pointer}
-.branch-node:hover .node-box{stroke-width:2.2}
-
 .pod-banner{
   display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start; justify-content:space-between;
   background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
@@ -178,28 +173,29 @@ header.hero p{margin:0; color:var(--muted); max-width:860px; font-size:14.5px}
 
 footer.meth{font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; margin-top:8px}
 </style>
+<link rel="stylesheet" href="elections.css">
 </head>
-<body>
+<body class="timelines">
 <div class="wrap">
-  <nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a class="on" href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
+  <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a aria-current="page" class="on" href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
 
   <header class="hero">
     <h1>Alternate American Elections</h1>
-    <p>What if the United States had broken out of its two-party system at a historic crossroads? Explore four branching timelines—<strong>1860</strong>, <strong>1912</strong>, <strong>1974</strong>, and <strong>2024</strong>—grounded in real historical election returns, demographic distributions, and religious geography, with a 2D (Economic × Cultural) voting simulator.</p>
+    <p>What if more than two parties could win? Choose a turning point, change the voting rules and build a majority.</p>
+    <div class="jump"><a href="#election">Election map ↓</a><a href="#coalition">Coalitions ↓</a><a href="#history">Presidents ↓</a></div>
   </header>
 
   <!-- 1. Branching Timeline Tree -->
   <section class="card">
-    <div class="card-title">Our Timeline vs. Historical Splitoffs — Click a Divergence Point</div>
-    <div class="tree-wrap">
-      <svg id="treeSvg" viewBox="0 0 960 158"></svg>
-    </div>
+    <div class="card-title">Choose a turning point</div>
+    <div id="branches" role="group" aria-label="Alternate timelines"></div>
     <div class="pod-banner" id="podBanner"></div>
   </section>
 
   <!-- 2. Interactive Map & Voting System Simulator -->
   <section class="card">
-    <div class="ctrl-bar">
+    <div class="ctrl-bar" id="election">
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
         <div class="btn-group" id="sysBtns">
           <button data-sys="fptp" class="on">First-Past-the-Post</button>
@@ -233,7 +229,7 @@ footer.meth{font-size:12.5px; color:var(--muted); border-top:1px solid var(--lin
       </div>
 
       <div>
-        <div class="coal-box">
+        <div class="coal-box" id="coalition">
           <div class="card-title" style="margin-bottom:4px">Build a Governing Coalition (<span id="majNeed">218</span> House seats needed)</div>
           <div class="coal-pills" id="coalPills"></div>
           <div class="coal-status" id="coalStatus"></div>
@@ -252,7 +248,7 @@ footer.meth{font-size:12.5px; color:var(--muted); border-top:1px solid var(--lin
     </section>
 
     <section class="card">
-      <div class="card-title" id="presTitle">Projected Alternate Presidents &amp; Coalitions</div>
+      <div id="history"></div><div class="card-title" id="presTitle">Projected Alternate Presidents &amp; Coalitions</div>
       <div class="pres-list" id="presList"></div>
     </section>
   </div>
@@ -457,80 +453,21 @@ function simulate(){
 // RENDER 1: Branching Timeline Tree (SVG)
 // ==============================================================================
 function renderTree(){
-  const svg = d3.select('#treeSvg');
-  svg.selectAll('*').remove();
-
-  // Main horizontal trunk: "Our Timeline (Two-Party Republic)"
-  const trunkY = 38;
-  svg.append('line')
-    .attr('x1', 36).attr('y1', trunkY).attr('x2', 924).attr('y2', trunkY)
-    .attr('stroke', '#1c1b18').attr('stroke-width', 3).attr('stroke-linecap', 'round');
-
-  svg.append('text')
-    .attr('x', 36).attr('y', 18)
-    .attr('font-size', 11.5).attr('font-weight', 700).attr('fill', '#6c6a63')
-    .text('OUR TIMELINE · TWO-PARTY REPUBLIC (1789 → 2024)');
-
-  const xs = { '1860': 155, '1912': 380, '1974': 615, '2024': 835 };
-
-  // Start cap (1789)
-  svg.append('circle').attr('cx', 36).attr('cy', trunkY).attr('r', 5).attr('fill', '#1c1b18');
-  svg.append('text').attr('x', 36).attr('y', trunkY + 18).attr('text-anchor', 'middle')
-    .attr('font-size', 11).attr('fill', '#6c6a63').text('1789');
-
-  DATA.branches.forEach(b => {
-    const x = xs[b.id];
-    const isOn = b.id === activeBranchId;
-    const col = isOn ? '#1c1b18' : '#8b877d';
-    const boxY = 82;
-
-    // Curve splitting off from main trunk down to branch card
-    svg.append('path')
-      .attr('d', `M ${x} ${trunkY} C ${x} ${trunkY + 26}, ${x + 12} ${boxY - 18}, ${x + 12} ${boxY}`)
-      .attr('fill', 'none')
-      .attr('stroke', isOn ? '#b3201c' : '#bdb8ac')
-      .attr('stroke-width', isOn ? 2.8 : 1.8)
-      .attr('stroke-dasharray', isOn ? null : '4,3');
-
-    // Trunk dot
-    svg.append('circle')
-      .attr('cx', x).attr('cy', trunkY).attr('r', isOn ? 6.5 : 5)
-      .attr('fill', isOn ? '#b3201c' : '#fff')
-      .attr('stroke', isOn ? '#1c1b18' : '#6c6a63').attr('stroke-width', 2);
-
-    // Clickable branch node
-    const g = svg.append('g').attr('class', 'branch-node')
-      .on('click', () => selectBranch(b.id));
-
-    const bw = 192, bh = 62;
-    const bx = x - bw/2 + 12;
-
-    g.append('rect')
-      .attr('class', 'node-box')
-      .attr('x', bx).attr('y', boxY).attr('width', bw).attr('height', bh).attr('rx', 9)
-      .attr('fill', isOn ? '#1c1b18' : '#ffffff')
-      .attr('stroke', isOn ? '#1c1b18' : '#d5d0c5').attr('stroke-width', isOn ? 2 : 1.2);
-
-    g.append('text')
-      .attr('x', bx + 12).attr('y', boxY + 21)
-      .attr('font-size', 13).attr('font-weight', 700)
-      .attr('fill', isOn ? '#ffffff' : '#1c1b18')
-      .text(b.short);
-
-    g.append('text')
-      .attr('x', bx + 12).attr('y', boxY + 38)
-      .attr('font-size', 11).attr('fill', isOn ? '#d6d2c8' : '#6c6a63')
-      .text(`${b.parties.length} parties · ${Object.keys(b.states).length} states`);
-
-    // Tiny party color dots
-    b.parties.forEach((p, idx) => {
-      g.append('circle')
-        .attr('cx', bx + 16 + idx * 13).attr('cy', boxY + 51).attr('r', 4)
-        .attr('fill', p.color)
-        .attr('stroke', isOn ? '#1c1b18' : '#fff').attr('stroke-width', 1);
-    });
-  });
-
+  const choices = document.getElementById('branches');
+  if (!choices.childElementCount) {
+    for (const branch of DATA.branches) {
+      const button = document.createElement('button');
+      button.dataset.branch = branch.id;
+      button.innerHTML = `<strong>${branch.id}</strong>
+        <span>${branch.short.slice(5)}</span>
+        <small>${branch.parties.length} parties · ${Object.keys(branch.states).length} states</small>`;
+      button.onclick = () => selectBranch(branch.id);
+      choices.append(button);
+    }
+  }
+  for (const button of choices.children) {
+    button.setAttribute('aria-pressed', button.dataset.branch === activeBranchId);
+  }
   // Update POD banner
   const br = getBranch();
   document.getElementById('podBanner').innerHTML = `
@@ -859,6 +796,9 @@ function showTip(ev, d){
 
 function selectBranch(id){
   activeBranchId = id;
+  const url = new URL(location.href);
+  url.searchParams.set('timeline', id);
+  history.replaceState(null, '', url);
   const br = getBranch();
   mults = Object.fromEntries(br.parties.map(p => [p.id, 1.0]));
   coalSet = new Set(br.default_coalition || []);
@@ -898,7 +838,8 @@ Promise.all([
   document.getElementById('methFoot').innerHTML =
     '<strong>Sources &amp; Methodology:</strong> ' + DATA.meta.sources.join(' · ') +
     '. Strategic voting, Ranked-Choice transfers, and Two-Round Runoffs compute voter transitions using smooth inverse-distance weights in 2D (Economic × Cultural) space.';
-  selectBranch('1974');
+  const year = new URLSearchParams(location.search).get('timeline');
+  selectBranch(DATA.branches.some(b => b.id === year) ? year : '1974');
 });
 </script>
 </body>
