@@ -146,7 +146,7 @@ footer li{margin:3px 0}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="index.html">Alternate Timelines</a><a class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <nav class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a class="on" href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
   <h1 id="h1">Make Your Own Election</h1>
   <div class="sub">Start from any real election, 1788–2024, with that year's states, electoral votes and House seats, then change it: recolor states, add parties, split electoral votes, and settle a deadlock in the House and Senate. Your edits are saved in this browser, one map per year.</div>
 </header>
@@ -644,7 +644,7 @@ async function countyData(y) {   // {geoms: [{s, n, v, g, pop}], topo, st: {stat
     if (x.pop) pop[x.s] = (pop[x.s] || 0) + x.pop;
     if (!x.v) return; const t = st[x.s] || (st[x.s] = Y.c.map(() => 0)); x.v.forEach((a, i) => t[i] += a || 0);
   });
-  return COUNTY_CACHE[y] = {geoms, topo: h.topo, st, pop};
+  return COUNTY_CACHE[y] = {geoms, topo: h.topo, st, pop, states: res?.states};
 }
 const leaderOf = v => !v || !d3.sum(v) ? -1 : d3.maxIndex(v);
 function partyForIdx(i) { const k = i >= 0 && Y.c[i] ? Y.c[i].k : null; return k && partyOf(k) ? k : null; }
@@ -714,6 +714,13 @@ async function applyNew() {
       for (const s of parents) {
         const mine = pick.filter(x => x.s === s), left = unused(s);
         const whole = !left.length || mine.length === left.length;
+        // Some modern reporting units have no equivalent on the 2020 map.
+        if (whole && cd.states && mine.some(x => !x.v)) {
+          const total = cd.states[mine[0].f.slice(0, 2)];
+          if (total) [total.R, total.D, total.T - total.R - total.D].forEach((count, i) => {
+            v[i] += count - d3.sum(mine, x => x.v?.[i] || 0);
+          });
+        }
         const size = arr => cd.pop[s] ? d3.sum(arr, x => x.pop) : d3.sum(arr, x => d3.sum(x.v || [])) || arr.length;
         const share = whole ? 1 : size(left) ? size(mine) / size(left) : 0;
         const moved = (scen[s] || 0) * share; pop += moved;
