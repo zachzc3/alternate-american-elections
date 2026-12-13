@@ -1263,6 +1263,7 @@ add(
   "same",
   { sim: 2024 },
 );
+Forks.attach(nodes,add,regions);
 const key = "aae-tree-v1";
 let custom = JSON.parse(localStorage.getItem(key) || "[]");
 // Restore pre-expansion saves relative to their parents, avoiding occupied slots.
@@ -1541,9 +1542,10 @@ function entry(n) {
     "</h2><p>" +
     esc(n.story) +
     "</p>" +
-    '<button class="next" data-population="' +
+    (Forks.find(n.id)?.anchor ? "" : '<button class="next" data-population="' +
     esc(n.id) +
-    '">Population & economy</button>' +
+    '">Population & economy</button>') +
+    (Forks.find(n.id) ? `<button class="next" data-mix="${n.id}">Combine timelines · See effects</button>` : "") +
     allocation(n) +
     ballotExample(n) +
     map(n)

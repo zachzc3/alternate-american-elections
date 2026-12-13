@@ -1,0 +1,203 @@
+#mix {
+  width: min(1320px, 96vw);
+  max-height: 94dvh;
+  padding: 0;
+  background: #f3f6fa;
+  color: #183650;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#mix header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #142f49;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  flex-wrap: wrap;
+}
+#mix header strong {
+  font: bold 22px Georgia;
+  margin-right: auto;
+}
+#mix button {
+  padding: 7px 11px;
+  font-size: 13px;
+  background: white;
+  color: #19374e;
+}
+#mix button[aria-pressed="true"],
+#mix button:hover {
+  color: white;
+  background: #10766d;
+}
+#mix .panels {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+}
+#mix .choices,
+#mix article {
+  background: white;
+  border: 1px solid #dae4ee;
+  border-radius: 12px;
+  padding: 15px;
+  min-width: 0;
+}
+#mix .choices {
+  position: sticky;
+  top: 70px;
+  max-height: calc(94dvh - 88px);
+  overflow: auto;
+  align-self: start;
+}
+#mix label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+#mix input {
+  accent-color: #10766d;
+  width: auto;
+}
+#mix input[type="range"] {
+  width: 100%;
+}
+#mix label:has(:checked) {
+  color: #09695f;
+  font-weight: 650;
+}
+#mix summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 9px 0;
+  color: #28557b;
+}
+#mix h2,
+#mix h3 {
+  font-family: Georgia;
+  margin: 8px 0;
+}
+#mix p {
+  margin: 6px 0 12px;
+}
+#mix .years,
+#mix .pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+#mix .pills button {
+  background: #e6f4f1;
+  color: #11695f;
+  border: 0;
+}
+#mix .stats,
+#mix .atlas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin: 12px 0;
+}
+#mix .stats div {
+  background: #f1f6fa;
+  padding: 10px;
+  border-radius: 9px;
+}
+#mix .stats b {
+  font-size: 22px;
+  color: #10766d;
+  display: block;
+}
+#mix .atlas {
+  grid-template-columns: 1fr 1fr;
+}
+#mix svg {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+}
+#mix .legendRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+#mix .legendRow i {
+  height: 10px;
+  width: 10px;
+  border-radius: 50%;
+}
+#mix .legendRow b {
+  margin-left: auto;
+}
+#mix small {
+  font-size: 12px;
+  color: #4b6277;
+}
+#mix table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+#mix td,
+#mix th {
+  padding: 6px;
+  text-align: right;
+  border-bottom: 1px solid #e2e9f1;
+}
+#mix td:first-child,
+#mix th:first-child {
+  text-align: left;
+}
+#mix .overflow {
+  max-height: 360px;
+  overflow: auto;
+}
+@media (max-width: 850px) {
+  #mix .panels {
+    grid-template-columns: 1fr;
+    padding: 6px;
+    gap: 6px;
+  }
+  #mix .choices {
+    position: static;
+    max-height: 30dvh;
+  }
+  #mix .atlas {
+    grid-template-columns: 1fr;
+  }
+  #mix .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  #mix header {
+    padding: 8px;
+    gap: 5px;
+  }
+  #mix header strong {
+    font-size: 17px;
+  }
+  #mix article {
+    padding: 10px;
+  }
+}
+#graph .node.otl span {
+  font-size: 13px;
+  line-height: 1.12;
+  flex-shrink: 0;
+}
+#graph .node.otl {
+  padding-block: 6px;
+}
+#graph .node.otl span {
+  max-height: 42px;
+  line-height: 1.06;
+  text-wrap: balance;
+}
