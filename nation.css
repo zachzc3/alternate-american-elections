@@ -1,0 +1,307 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f2f6fb;
+  color: #173150;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+header,
+.row,
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #d7e2ef;
+  padding: 12px 3%;
+  gap: 12px;
+}
+header span,
+.row span {
+  flex: 1;
+}
+a {
+  color: #2059b9;
+  text-decoration: none;
+  font-weight: 600;
+}
+main {
+  max-width: 1900px;
+  margin: auto;
+  padding: 18px 3%;
+}
+.title {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+p,
+#legend,
+small {
+  font-size: 13px;
+  color: #526982;
+  margin: 7px 0;
+}
+section {
+  background: white;
+  border: 1px solid #d8e2ef;
+  border-radius: 15px;
+  padding: 16px;
+  min-width: 0;
+  margin-bottom: 14px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  padding: 8px 10px;
+  border: 1px solid #cfdded;
+  border-radius: 8px;
+  background: white;
+  max-width: 100%;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover,
+button.on {
+  background: #e8f0ff;
+  color: #184da3;
+  border-color: #477bc4;
+}
+.primary,
+button.on {
+  background: #2058bf;
+  color: white;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+select,
+input {
+  width: 100%;
+}
+.row select {
+  width: auto;
+}
+.row button {
+  flex: auto;
+  font-size: 13px;
+}
+label {
+  display: block;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+input,
+select {
+  margin-top: 4px;
+  font-weight: 400;
+}
+input[type="range"] {
+  padding: 0;
+  accent-color: #2058bf;
+}
+output {
+  float: right;
+  color: #2058bf;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 255px minmax(0, 1fr) 295px;
+  gap: 14px;
+  align-items: start;
+}
+[hidden] {
+  display: none !important;
+}
+.middle,
+.right {
+  min-width: 0;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #deebf3;
+  margin: 17px 0;
+}
+#frame {
+  position: relative;
+  background: #f4f8fc;
+  border-radius: 10px;
+  overflow: hidden;
+}
+svg {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+svg path:hover {
+  fill: #ffcc63;
+}
+.zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 4px;
+}
+.zoom button {
+  padding: 4px 10px;
+}
+#totals {
+  margin: 15px 0;
+}
+.bar {
+  height: 12px;
+  border-radius: 5px;
+  background: #d7e1ed;
+  overflow: hidden;
+  display: flex;
+  margin: 6px 0;
+}
+.bar i {
+  display: block;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0;
+}
+.blue {
+  color: #2058bf;
+}
+.red {
+  color: #bb3d38;
+}
+#list {
+  max-height: 360px;
+  overflow: auto;
+  margin: 10px 0;
+}
+#list button {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #edf2f9;
+}
+#list b {
+  white-space: nowrap;
+}
+.dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 4px;
+}
+table {
+  width: 100%;
+  font-size: 13px;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: right;
+  padding: 7px 3px;
+  border-bottom: 1px solid #e4ecf6;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+#status {
+  color: #94520a;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+#detail {
+  font-size: 13px;
+}
+#single,
+#download {
+  width: 100%;
+  margin-top: 10px;
+}
+#hover {
+  min-height: 20px;
+  color: #194e83;
+}
+#bench,
+#replay {
+  overflow: auto;
+}
+summary {
+  font-weight: 650;
+}
+@media (max-width: 1150px) {
+  .layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .right {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+@media (max-width: 750px) {
+  .layout,
+  .right {
+    display: block;
+  }
+  section {
+    padding: 12px;
+  }
+  .layout > section:first-child {
+    max-height: 37vh;
+    overflow: auto;
+  }
+  header {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .row button {
+    padding: 7px;
+  }
+  .row select {
+    max-width: 54%;
+  }
+  h1 {
+    font-size: 25px;
+  }
+  #frame .zoom {
+    top: 2px;
+    right: 2px;
+  }
+  .zoom button {
+    padding: 3px 6px;
+  }
+}

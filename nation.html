@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alternate American Elections — Redesign America</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231c1b18'/><circle cx='11' cy='16' r='5' fill='%232166ac'/><circle cx='21' cy='11' r='4' fill='%231d8f5c'/><circle cx='21' cy='21' r='4' fill='%23d98a1c'/></svg>"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+    <link rel="stylesheet" href="nation.css" />
+  </head>
+  <body>
+    <header>
+      <a href="designer.html">← Design a State</a
+      ><a href="index.html">Timeline Explorer</a><span></span
+      ><button id="restore">Load saved</button
+      ><button id="save">Save map</button><button id="share">Share</button>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <h1>Redesign America</h1>
+          <p>Draw a new federation. Replay elections on the same borders.</p>
+        </div>
+        <button class="primary" id="studio">
+          Open 2024 in Election Studio →
+        </button>
+      </div>
+      <div id="status" role="status">
+        Loading counties and election returns…
+      </div>
+      <div class="layout" id="layout" hidden>
+        <section>
+          <h2>Build a map</h2>
+          <label
+            >Starting point<select id="preset">
+              <optgroup label="Geography">
+                <option value="capital">Nearest state capital</option>
+                <option value="river">Natural borders · rivers</option>
+                <option value="city">Population hubs</option>
+                <option value="compact">Compact regions</option>
+                <option value="area">Equal mapped area</option>
+                <option value="random">Random republics</option>
+                <option value="original">Current states</option>
+              </optgroup>
+              <optgroup label="Representation">
+                <option value="balance">Equal population</option>
+                <option value="demographics">
+                  Demographic proportionality
+                </option>
+                <option value="diverse">National demographic mix</option>
+              </optgroup>
+              <optgroup label="Election experiments">
+                <option value="R">GOP gerrymander</option>
+                <option value="D">Democratic gerrymander</option>
+                <option value="swing">Maximum swing states</option>
+                <option value="sort">Political sorting</option>
+              </optgroup>
+            </select></label
+          >
+          <p id="description"></p>
+          <label
+            >Number of states<input
+              id="count"
+              type="number"
+              value="50"
+              min="5"
+              max="435"
+          /></label>
+          <div class="row">
+            <button data-n="13">13</button><button data-n="50">50</button
+            ><button data-n="100">100</button><button data-n="331">331</button>
+          </div>
+          <div id="weights"></div>
+          <label
+            >Random seed<input id="seed" value="1776" type="number"
+          /></label>
+          <div class="row">
+            <button class="primary" id="generate">Generate</button
+            ><button id="shuffle">Shuffle</button>
+          </div>
+          <hr />
+          <h2>Map scorecard</h2>
+          <div id="score"></div>
+        </section>
+        <div class="middle">
+          <section>
+            <div class="row">
+              <select id="view" aria-label="Color map">
+                <option value="states">State colors</option>
+                <option value="vote">Election margins</option>
+                <option value="pop">Population balance</option>
+                <option value="majority">Demographic majority</option></select
+              ><span></span
+              ><select
+                id="year"
+                aria-label="Election archive"
+                style="max-width: 120px"
+              ></select
+              ><button data-y="2020">2020</button
+              ><button data-y="2024">2024</button>
+            </div>
+            <p id="coverage"></p>
+            <div id="totals"></div>
+            <div id="frame">
+              <svg viewBox="0 0 975 610" aria-label="County map"><g></g></svg>
+              <div class="zoom">
+                <button id="plus">+</button><button id="minus">−</button
+                ><button id="home">⌂</button>
+              </div>
+            </div>
+            <div id="legend"></div>
+            <p id="hover">Select any county to inspect its state.</p>
+            <div class="row">
+              <button id="inspect">Inspect / pan</button
+              ><button id="paint">Move counties</button
+              ><button id="undo">Undo</button><button id="redo">Redo</button>
+            </div>
+            <p>
+              Pick a state, then use Move counties to add adjoining counties.
+              Right-click to pick another state. Scroll to zoom.
+            </p>
+          </section>
+          <section>
+            <h2>Election replay</h2>
+            <div id="replay"></div>
+            <p>
+              Winner-take-all comparison of leading tickets. Earlier elections
+              use available returns on modern boundaries. Both maps use the same
+              population base and House size. DC keeps three electors.
+            </p>
+          </section>
+          <section>
+            <h2>Representation by population group</h2>
+            <div id="bench"></div>
+            <p>
+              Benchmarks are population shares multiplied by the state count. A
+              majority requires more than 50% of residents. Categories are
+              mutually exclusive. Population does not determine voting behavior.
+            </p>
+          </section>
+        </div>
+        <div class="right">
+          <section>
+            <h2>Selected state</h2>
+            <select id="pick" aria-label="Selected state"></select>
+            <label>State name<input id="name" maxlength="38" /></label>
+            <div id="detail"></div>
+            <button id="single">Edit in Design a State →</button>
+          </section>
+          <section>
+            <h2>State rankings</h2>
+            <select id="rank" aria-label="Sort states">
+              <option value="pop">Most residents</option>
+              <option value="close">Closest margins</option>
+              <option value="ev">Most electors</option>
+              <option value="alpha">Alphabetical</option>
+            </select>
+            <div id="list"></div>
+            <button id="download">Download county CSV</button>
+          </section>
+        </div>
+      </div>
+      <section>
+        <details>
+          <summary>How the generator works · data and limits</summary>
+          <p>
+            All designs use whole counties. Alaska, Hawaii and Connecticut stay
+            intact because county reporting units differ across vintages. DC
+            remains separate. The generator connects isolated counties to a
+            nearby mainland neighbor. Generated regions grow through neighboring
+            counties. Border edits must preserve connectivity on this graph.
+          </p>
+          <p>
+            Capital distance uses county centers and great-circle distance.
+            Where nearest assignments leave isolated pockets, the generator
+            reconnects them through neighbors. River crossings are estimated
+            from straight lines between adjacent county centers. Area uses map
+            polygons. Population hubs are large counties. The demographic preset
+            starts some regions in majority counties and penalizes losing those
+            majorities during growth. Equal area and population use repeated
+            connected splits. The three fixed states are exempt from
+            optimization. Internal links measure how often neighboring counties
+            stay together. No target is guaranteed, especially when a county
+            exceeds the target population.
+          </p>
+          <p>
+            Political presets use 2024 two-party returns for local border swaps.
+            Majority targets compare actual majority counts with national
+            shares. Replaying 2020 holds the boundaries fixed. Each state
+            receives two senators plus Huntington–Hill House seats out of 435.
+            Senate colors are a presidential sweep proxy. Ties remain
+            unassigned.
+          </p>
+          <p>
+            Sources ·
+            <a
+              href="https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/counties/asrh/cc-est2023-alldata.csv"
+              >Census Vintage 2023, April 2020 estimates base</a
+            >, 2020 Census P2 for fixed states,
+            <a
+              href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-rivers-lake-centerlines/"
+              >Natural Earth rivers</a
+            >,
+            <a href="https://github.com/vega/vega-datasets">Vega capitals</a>
+            and
+            <a href="https://zachzc3.github.io/politics/"
+              >Real Politics Atlas</a
+            >
+            (Algara and Amlani, A New Nation Votes, Wikipedia CC BY-SA, Tony
+            McGovern). Historical returns match by FIPS or exact county and
+            state name. Earlier years count available named tickets. From 1868
+            the replay uses only the two major parties. Partial states award
+            electors using matched votes only. Results can differ from certified
+            national totals and historical electoral splits.
+          </p>
+        </details>
+      </section>
+    </main>
+    <script src="proposed.js"></script>
+    <script src="nation.js"></script>
+  </body>
+</html>

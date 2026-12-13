@@ -1,0 +1,1263 @@
+function rewindRing(ring, dir) {
+  let area = 0;
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const a = ring[i],
+      b = ring[(i + 1) % n];
+    area += (b[0] - a[0]) * (b[1] + a[1]);
+  }
+  if (area > 0 !== dir) ring.reverse();
+}
+function rewind(feat) {
+  const g = feat.geometry;
+  if (!g) return feat;
+  if (g.type === "Polygon")
+    g.coordinates.forEach((r, i) => rewindRing(r, i === 0));
+  else if (g.type === "MultiPolygon")
+    g.coordinates.forEach((p) => p.forEach((r, i) => rewindRing(r, i === 0)));
+  return feat;
+}
+const $ = (id) => document.getElementById(id),
+  fmt = (n) => Math.round(n).toLocaleString("en-US"),
+  pct = (x) => (x * 100).toFixed(1) + "%",
+  esc = (v) =>
+    String(v)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+const fixed = ["Alaska", "Hawaii", "Connecticut", "District of Columbia"];
+const categories = [
+  "White",
+  "Black",
+  "Hispanic",
+  "Asian",
+  "Native American",
+  "Other / multiple",
+];
+const colors = [
+  "#6a87bc",
+  "#7657a2",
+  "#e99337",
+  "#40a699",
+  "#c25c72",
+  "#82964b",
+  "#c9d3e1",
+];
+const fields = [
+  "Population balance",
+  "Compactness",
+  "River barriers",
+  "Keep original borders",
+];
+const presets = {
+  capital: [
+    0,
+    0,
+    0,
+    0,
+    "Grow around the 50 existing capitals, using distance from county centers.",
+  ],
+  river: [
+    45,
+    35,
+    100,
+    0,
+    "Make crossings of mapped rivers costly when growing the new states.",
+  ],
+  city: [35, 40, 0, 0, "Start at the largest counties by population."],
+  compact: [15, 100, 0, 0, "Spread out centers and minimize boundary edges."],
+  area: [95, 35, 0, 0, "Balance geographic area instead of residents."],
+  random: [10, 5, 0, 0, "Start at random counties with uneven growth costs."],
+  original: [0, 0, 0, 100, "The existing state lines, for comparison."],
+  balance: [
+    100,
+    15,
+    0,
+    0,
+    "Aim for similarly sized populations without splitting counties.",
+  ],
+  demographics: [
+    60,
+    20,
+    0,
+    0,
+    "Seek majority-state counts near each group’s share of the population. Compare the actual counts below.",
+  ],
+  diverse: [
+    45,
+    25,
+    0,
+    0,
+    "Move each state’s demographic shares closer to the national mix.",
+  ],
+  R: [
+    40,
+    15,
+    0,
+    0,
+    "Look for county swaps that increase Republican state wins in 2024.",
+  ],
+  D: [
+    40,
+    15,
+    0,
+    0,
+    "Look for county swaps that increase Democratic state wins in 2024.",
+  ],
+  swing: [45, 20, 0, 0, "Bring 2024 two-party margins closer to zero."],
+  sort: [
+    40,
+    15,
+    0,
+    0,
+    "Grow politically similar regions with wider 2024 margins.",
+  ],
+};
+let rows,
+  adj,
+  topo,
+  geoms,
+  features,
+  capitals,
+  rivers,
+  original,
+  names = [],
+  owner = [],
+  pick = 0,
+  year = 2024,
+  mode = "inspect",
+  mapPaths,
+  cache = {},
+  target,
+  shares,
+  applied,
+  past = [],
+  future = [],
+  drawing = false,
+  archive = [],
+  request = 0;
+const svg = d3.select("svg"),
+  root = svg.select("g"),
+  path = d3.geoPath(d3.geoAlbersUsa().scale(1280).translate([488, 305]));
+const zoom = d3
+  .zoom()
+  .scaleExtent([1, 14])
+  .filter((e) => e.type === "wheel" || (mode === "inspect" && !e.button))
+  .on("zoom", (e) => root.attr("transform", e.transform));
+const pair = (a, b) => `<div class="pair"><span>${a}</span><b>${b}</b></div>`;
+const table = (h, r) =>
+  "<table><tr>" +
+  h.map((a) => "<th>" + a + "</th>").join("") +
+  "</tr>" +
+  r
+    .map((x) => "<tr>" + x.map((v) => "<td>" + v + "</td>").join("") + "</tr>")
+    .join("") +
+  "</table>";
+const dot = (c) => `<i class="dot" style="background:${c}"></i>`;
+const hue = (i) =>
+  i === 3
+    ? "#8290a5"
+    : `hsl(${(i * 137.508 + 178) % 360} 49% ${[61, 71, 55][i % 3]}%)`;
+const distance = (a, b) => d3.geoDistance(a, b) * 6371;
+const valid = (i) => rows[i].fixed < 0;
+const all = () => rows.map((r) => r.i).filter(valid);
+const edge = (i, j) => Math.min(i, j) * 4000 + Math.max(i, j);
+const majority = (s) => s.groups.findIndex((v) => v > s.pop / 2);
+function empty() {
+  return { pop: 0, area: 0, r: 0, d: 0, n: 0, groups: categories.map(() => 0) };
+}
+function change(s, c, k) {
+  for (const key of ["pop", "area", "r", "d"]) s[key] += c[key] * k;
+  s.n += k;
+  c.groups.forEach((v, j) => (s.groups[j] += v * k));
+}
+function summary(a) {
+  const states = Array.from({ length: Math.max(...a) + 1 }, empty);
+  rows.forEach((c, i) => change(states[a[i]], c, 1));
+  return states;
+}
+function connected(i, a) {
+  const k = a[i],
+    neighbors = adj[i].filter((j) => a[j] === k);
+  if (neighbors.length < 2) return neighbors.length === 1;
+  const todo = [neighbors[0]],
+    seen = new Set([i, neighbors[0]]);
+  for (const j of todo) {
+    for (const q of adj[j])
+      if (!seen.has(q) && a[q] === k) {
+        todo.push(q);
+        seen.add(q);
+      }
+    if (neighbors.every((q) => seen.has(q))) return true;
+  }
+  return false;
+}
+function connectIslands() {
+  const remaining = new Set(all()),
+    parts = [];
+  while (remaining.size) {
+    const part = [remaining.values().next().value];
+    remaining.delete(part[0]);
+    for (const i of part)
+      for (const j of adj[i]) if (remaining.delete(j)) part.push(j);
+    parts.push(part);
+  }
+  parts.sort((a, b) => b.length - a.length);
+  for (const part of parts.slice(1)) {
+    let best = Infinity,
+      x,
+      y;
+    for (const i of part)
+      for (const j of parts[0]) {
+        const dist = distance(rows[i].center, rows[j].center);
+        if (dist < best) {
+          best = dist;
+          x = i;
+          y = j;
+        }
+      }
+    adj[x].push(y);
+    adj[y].push(x);
+    parts[0].push(...part);
+  }
+}
+// Cut a connected tree at a time. Each side must have enough counties
+// for its assigned number of states. Try several roots before committing.
+function divide(pool, count, a, titles, measure, rand, w) {
+  if (count === 1) {
+    const c = rows[d3.greatest(pool, (i) => rows[i].pop)];
+    let label = c.name.replace(/ (County|Parish|Borough)$/, "");
+    if (titles.includes(label)) label += " · " + c.ab;
+    if (titles.includes(label)) label += " " + titles.length;
+    for (const i of pool) a[i] = titles.length;
+    titles.push(label);
+    return;
+  }
+  const members = new Set(pool),
+    total = d3.sum(pool, (i) => rows[i][measure]);
+  let best = Infinity,
+    cut;
+  for (let attempt = 0; attempt < 14; attempt++) {
+    const order = [pool[Math.floor(rand() * pool.length)]],
+      parents = new Map([[order[0], -1]]),
+      sums = new Map(),
+      sizes = new Map();
+    for (const i of order) {
+      const ns = adj[i].filter((j) => members.has(j) && !parents.has(j));
+      if (rand() < 0.5) ns.reverse();
+      for (const j of ns) {
+        parents.set(j, i);
+        order.push(j);
+      }
+    }
+    for (let pos = order.length - 1; pos > 0; pos--) {
+      const i = order[pos],
+        parent = parents.get(i),
+        size = 1 + (sizes.get(i) || 0),
+        sum = rows[i][measure] + (sums.get(i) || 0);
+      sizes.set(parent, (sizes.get(parent) || 0) + size);
+      sums.set(parent, (sums.get(parent) || 0) + sum);
+      const k = Math.min(
+        count - 1,
+        size,
+        Math.max(
+          1,
+          count - (pool.length - size),
+          Math.round((sum / total) * count),
+        ),
+      );
+      if (pool.length - size < count - k) continue;
+      const score =
+        Math.abs((sum / total) * count - k) / Math.min(k, count - k) +
+        0.018 * Math.abs(k / count - 0.5);
+      if (score < best) {
+        best = score;
+        cut = { i, k, parents, order };
+      }
+    }
+  }
+  const left = new Set([cut.i]);
+  for (const i of cut.order) if (left.has(cut.parents.get(i))) left.add(i);
+  divide([...left], cut.k, a, titles, measure, rand, w);
+  divide(
+    pool.filter((i) => !left.has(i)),
+    count - cut.k,
+    a,
+    titles,
+    measure,
+    rand,
+    w,
+  );
+}
+
+function generate() {
+  const style = $("preset").value,
+    w = fields.map((_, i) => +$("w" + i).value / 100);
+  const n = ["original", "capital"].includes(style)
+    ? 50
+    : Math.min(435, Math.max(5, Math.round(+$("count").value) || 50));
+  $("count").value = n;
+  let seed = +$("seed").value >>> 0;
+  const rand = () =>
+    (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+  const eligible = all(),
+    seeds = [],
+    centers = [],
+    titles = fixed.slice();
+  const a = rows.map((c) => c.fixed);
+  if (style === "original")
+    return { a: original.slice(), names: originalNames.slice() };
+  const measure = style === "area" ? "area" : "pop";
+  const goal = d3.sum(eligible, (i) => rows[i][measure]) / (n - 3);
+  if (["balance", "area"].includes(style)) {
+    divide(eligible, n - 3, a, titles, measure, rand, w);
+    refine(a, summary(a), style, w, measure, goal, rand);
+    return { a, names: titles };
+  }
+  const protectedSeed = new Map();
+  const nearest = eligible.map(() => Infinity);
+  const add = (i, center, title) => {
+    a[i] = titles.length;
+    seeds.push(i);
+    centers.push(center);
+    let label = title || rows[i].name.replace(/ (County|Parish|Borough)$/, "");
+    if (titles.includes(label)) label += " · " + rows[i].ab;
+    if (titles.includes(label)) label += " " + titles.length;
+    titles.push(label);
+  };
+  if (style === "capital") {
+    for (const cap of capitals.filter((c) => !fixed.includes(c.state))) {
+      const center = [cap.lon, cap.lat],
+        i = d3.least(
+          eligible.filter((i) => rows[i].state === cap.state),
+          (i) => distance(center, rows[i].center),
+        );
+      add(i, center, cap.city);
+    }
+  } else {
+    const pool = eligible.slice().sort((i, j) => rows[j].pop - rows[i].pop);
+    if (style === "demographics") {
+      for (const g of [1, 2, 3, 4, 5]) {
+        const count = Math.round(n * shares[g]);
+        let chosen = 0;
+        for (const i of pool) {
+          if (chosen >= count || seeds.length >= n - 4) break;
+          const r = rows[i];
+          if (
+            r.groups[g] <= r.pop * 0.5 ||
+            a[i] >= 0 ||
+            seeds.some((j) => distance(rows[j].center, r.center) < 80)
+          )
+            continue;
+          protectedSeed.set(titles.length, g);
+          add(i, r.center);
+          chosen++;
+        }
+      }
+    }
+    while (seeds.length < n - 3) {
+      let i;
+      if (style === "city") i = pool[seeds.length];
+      else if (style === "random" || !seeds.length) {
+        do {
+          i = pool[Math.floor(rand() * pool.length)];
+        } while (a[i] >= 0);
+      } else {
+        let best = -1;
+        eligible.forEach((j, k) => {
+          if (a[j] >= 0) return;
+          const r = rows[j],
+            d = distance(r.center, centers.at(-1));
+          nearest[k] = Math.min(nearest[k], d);
+          const score =
+            nearest[k] *
+            (0.92 + rand() * 0.16) *
+            (style === "area" ? 1 : Math.pow(1 + r.pop / 15000, 0.24 * w[0]));
+          if (score > best) {
+            best = score;
+            i = j;
+          }
+        });
+      }
+      add(i, rows[i].center);
+    }
+  }
+  const states = Array.from({ length: n + 1 }, empty);
+  const frontier = new Map();
+  function visit(i, id) {
+    a[i] = id;
+    change(states[id], rows[i], 1);
+    frontier.delete(i);
+    for (const j of adj[i])
+      if (a[j] < 0) {
+        if (!frontier.has(j)) frontier.set(j, new Map());
+        const options = frontier.get(j);
+        const cost =
+          distance(centers[id - 4], rows[j].center) *
+            (style === "random" ? 0.3 + 1.5 * rand() : 1) +
+          w[2] * 480 * rivers.has(edge(i, j)) +
+          w[3] * 550 * (rows[i].ab !== rows[j].ab);
+        options.set(id, Math.min(cost, options.get(id) ?? Infinity));
+      }
+  }
+  seeds.forEach((i, k) => visit(i, k + 4));
+  while (frontier.size) {
+    let best = Infinity,
+      win,
+      id;
+    for (const [i, opts] of frontier)
+      for (const [k, d] of opts) {
+        const g = protectedSeed.get(k),
+          s = states[k];
+        const penalty =
+          g !== undefined &&
+          (s.groups[g] + rows[i].groups[g]) * 2 <= s.pop + rows[i].pop
+            ? 10000
+            : 0;
+        const cost =
+          penalty + d + 350 * w[0] * Math.pow(states[k][measure] / goal, 2);
+        if (cost < best) {
+          best = cost;
+          win = i;
+          id = k;
+        }
+      }
+    visit(win, id);
+  }
+  if (style !== "capital" || w.some(Boolean))
+    refine(a, states, style, w, measure, goal, rand);
+  return { a, names: titles };
+}
+function refine(a, states, style, w, measure, goal, rand) {
+  const counts = categories.map(
+    (_, g) => states.filter((s, i) => i !== 3 && majority(s) === g).length,
+  );
+  const desired = shares.map((x) => x * (states.length - 1));
+  const cost = (s) => {
+    let score = w[0] * 3 * (s[measure] / goal - 1) ** 2;
+    const m = (s.r - s.d) / Math.max(1, s.r + s.d);
+    if (style === "R" || style === "D") {
+      const lead = m * (style === "R" ? 1 : -1);
+      score += lead > 0 ? 0 : 2 + Math.abs(lead);
+    } else if (style === "swing") score += 6 * Math.abs(m);
+    else if (style === "sort") score -= 4 * Math.abs(m);
+    else if (style === "diverse")
+      score += 5 * d3.sum(shares, (v, j) => Math.abs(s.groups[j] / s.pop - v));
+    else if (style === "demographics")
+      score -=
+        4 *
+        d3.sum(shares, (v, j) =>
+          counts[j] < desired[j] && v > 0.035
+            ? Math.min(0.501, s.groups[j] / s.pop) ** 2
+            : 0,
+        );
+    return score;
+  };
+  const pool = all();
+  for (let pass = 0; pass < 36; pass++) {
+    let moved = 0;
+    for (let k = pool.length - 1; k > 0; k--) {
+      const j = Math.floor(rand() * (k + 1));
+      [pool[k], pool[j]] = [pool[j], pool[k]];
+    }
+    for (const i of pool) {
+      const from = a[i],
+        s = states[from],
+        c = rows[i];
+      if (s.n <= 1 || !adj[i].some((j) => a[j] !== from)) continue;
+      let best = -0.000001,
+        to;
+      for (const k of new Set(adj[i].map((j) => a[j]))) {
+        if (k === from || k < 4) continue;
+        const t = states[k],
+          m1 = majority(s),
+          m2 = majority(t);
+        let delta = -cost(s) - cost(t);
+        change(s, c, -1);
+        change(t, c, 1);
+        delta += cost(s) + cost(t);
+        if (style === "demographics") {
+          const l = majority(s),
+            r = majority(t);
+          counts.forEach((v, j) => {
+            const diff = (l === j) + (r === j) - (m1 === j) - (m2 === j);
+            delta +=
+              4 * (Math.abs(v + diff - desired[j]) - Math.abs(v - desired[j]));
+          });
+        }
+        change(s, c, 1);
+        change(t, c, -1);
+        for (const j of adj[i])
+          delta +=
+            ((a[j] === from) - (a[j] === k)) *
+            (0.025 * w[1] -
+              0.08 * w[2] * rivers.has(edge(i, j)) -
+              0.06 * w[3] * (c.ab !== rows[j].ab));
+        if (delta < best) {
+          best = delta;
+          to = k;
+        }
+      }
+      if (to !== undefined && connected(i, a)) {
+        const t = states[to];
+        for (const v of [s, t]) if (majority(v) >= 0) counts[majority(v)]--;
+        change(s, c, -1);
+        change(t, c, 1);
+        for (const v of [s, t]) if (majority(v) >= 0) counts[majority(v)]++;
+        a[i] = to;
+        moved++;
+      }
+    }
+    if (!moved) break;
+  }
+}
+let originalNames, basePop, states, results, outline, selection;
+const endpoint = "https://zachzc3.github.io/politics/data/h/";
+function seats(a) {
+  const sums = summary(a),
+    house = huntingtonHill(
+      Object.fromEntries(sums.flatMap((s, i) => (i === 3 ? [] : [[i, s.pop]]))),
+      435,
+    );
+  sums.forEach((s, i) => {
+    s.ev = i === 3 ? 3 : house[i] + 2;
+    s.id = i;
+    s.members = [];
+  });
+  rows.forEach((c, i) => sums[a[i]].members.push(c));
+  return sums;
+}
+function tally(sums, y) {
+  const data = cache[y];
+  const votes = sums.map((s) => {
+    const v = data.labels.map(() => 0);
+    let missing = 0;
+    for (const c of s.members) {
+      const x = data.v[c.i];
+      if (!x) {
+        missing++;
+        continue;
+      }
+      v.forEach((_, j) => (v[j] += x[j] || 0));
+    }
+    const order = d3.range(v.length).sort((i, j) => v[j] - v[i]),
+      lead = order[0],
+      diff = v[lead] - v[order[1]];
+    return {
+      v,
+      missing,
+      win: diff ? lead : -1,
+      margin: diff / (d3.sum(v) || 1),
+    };
+  });
+  const ev = data.labels.map((_, i) =>
+    d3.sum(sums, (s) => (votes[s.id].win === i ? s.ev : 0)),
+  );
+  return { ev, votes, free: d3.sum(sums, (s) => s.ev) - d3.sum(ev) };
+}
+const margin = (v) =>
+  v.win < 0
+    ? "—"
+    : cache[year].abbr[v.win] +
+      "+" +
+      (v.margin * 100).toFixed(1) +
+      (v.missing ? "*" : "");
+const color = (i) => {
+  const s = states[i],
+    v = results.votes[i];
+  switch ($("view").value) {
+    case "vote":
+      return v.win < 0
+        ? "#d4dde6"
+        : d3.interpolateRgb(
+            "#f0f3f7",
+            cache[year].colors[v.win],
+          )(0.3 + Math.min(0.7, v.margin * 1.4));
+    case "majority":
+      return colors[majority(s)] || colors[6];
+    case "pop":
+      return i === 3
+        ? "#cbd3df"
+        : d3.interpolateRdYlBu(Math.min(0.99, s.pop / target / 2));
+    default:
+      return hue(i);
+  }
+};
+function selectState(i) {
+  pick = i;
+  $("pick").value = i;
+  $("name").value = names[i];
+  $("name").disabled = i < 4;
+  const s = states[i],
+    v = results.votes[i],
+    data = cache[year];
+  $("detail").innerHTML =
+    pair("Residents", fmt(s.pop)) +
+    pair("Counties", s.n) +
+    pair("House seats", i === 3 ? 0 : s.ev - 2) +
+    pair("Electoral votes", s.ev) +
+    pair(year + " margin", margin(v)) +
+    data.labels.map((l, j) => pair(esc(l), fmt(v.v[j]))).join("") +
+    (v.missing
+      ? "<small>* Missing returns for " + v.missing + " counties.</small>"
+      : "") +
+    "<hr>" +
+    categories
+      .map((l, j) => pair(dot(colors[j]) + l, pct(s.groups[j] / s.pop)))
+      .join("") +
+    "<small>Hispanic includes all races. Other categories exclude Hispanic residents.</small>";
+  $("single").disabled = i < 4;
+  selection.attr(
+    "d",
+    path(
+      rewind({
+        type: "Feature",
+        geometry: topojson.merge(
+          topo,
+          s.members.map((c) => geoms[c.i]),
+        ),
+      }),
+    ),
+  );
+}
+function render() {
+  states = seats(owner);
+  results = tally(states, year);
+  const data = cache[year],
+    total = 435 + 2 * (states.length - 1) + 3;
+  target = basePop / (states.length - 1);
+  const run = states.filter((s) => s.id !== 3);
+  const winners = run.filter((s) => results.votes[s.id].win >= 0);
+  const carried = data.labels.map(
+    (_, i) => winners.filter((s) => results.votes[s.id].win === i).length,
+  );
+  const keep =
+    d3.sum(
+      rows,
+      (c) => adj[c.i].filter((j) => owner[c.i] === owner[j]).length,
+    ) / d3.sum(adj, (a) => a.length);
+  $("pick").innerHTML = names
+    .map((n, i) => `<option value="${i}">${esc(n)}</option>`)
+    .join("");
+  $("totals").innerHTML =
+    '<div class="row">' +
+    results.ev
+      .map(
+        (v, j) =>
+          `<b style="color:${data.colors[j]}">${esc(data.labels[j])} · ${v}</b>`,
+      )
+      .join(" · ") +
+    (results.free ? " · Unassigned " + results.free : "") +
+    '</div><div class="bar">' +
+    results.ev
+      .map(
+        (v, j) =>
+          `<i style="width:${(v / total) * 100}%;background:${data.colors[j]}"></i>`,
+      )
+      .join("") +
+    "</div><small>" +
+    (states.length - 1) +
+    " states + DC · " +
+    total +
+    " EV · " +
+    (Math.floor(total / 2) + 1) +
+    " to win</small>";
+  $("coverage").textContent = data.note;
+  $("score").innerHTML =
+    pair("Target", fmt(target)) +
+    pair(
+      "Within 10%",
+      run.filter((s) => Math.abs(s.pop / target - 1) <= 0.1).length +
+        " / " +
+        run.length,
+    ) +
+    pair("Smallest", fmt(d3.min(run, (s) => s.pop))) +
+    pair("Largest", fmt(d3.max(run, (s) => s.pop))) +
+    pair(
+      "Under 5 points",
+      run.filter(
+        (s) =>
+          results.votes[s.id].win >= 0 && results.votes[s.id].margin < 0.05,
+      ).length,
+    ) +
+    pair("House", 435) +
+    pair("Senate", 2 * run.length) +
+    pair("Internal links", pct(keep)) +
+    "<hr><small>States carried · Senate proxy</small>" +
+    data.abbr
+      .map((l, i) => pair(esc(l), carried[i] + " · " + 2 * carried[i]))
+      .join("");
+  $("bench").innerHTML = table(
+    ["Group", "Residents", "Benchmark", "Majorities"],
+    categories
+      .map((l, j) => [
+        dot(colors[j]) + l,
+        pct(shares[j]),
+        (shares[j] * run.length).toFixed(1),
+        run.filter((s) => majority(s) === j).length,
+      ])
+      .concat([
+        ["No majority", "—", "—", run.filter((s) => majority(s) < 0).length],
+      ]),
+  );
+  const baseline = seats(original);
+  $("replay").innerHTML = table(
+    ["Year", "Tickets", "Current EV", "New EV"],
+    [...new Set([year, 2024, 2020])].map((y) => {
+      const score = (s) => {
+        const r = tally(s, y);
+        return r.ev.join(" / ") + (r.free ? " + " + r.free + " open" : "");
+      };
+      return [
+        y,
+        cache[y].abbr.map(esc).join(" / "),
+        score(baseline),
+        score(states),
+      ];
+    }),
+  );
+  $("legend").innerHTML = {
+    states: "Colors distinguish states · dark outline marks your selection",
+    pop: "Red · below target　 Cream · near target　 Blue · above target",
+    vote: "Darker shades indicate wider margins. Gray indicates a tie or no returns.",
+    majority: [...categories, "No majority"]
+      .map((l, j) => dot(colors[j]) + l)
+      .join("　"),
+  }[$("view").value];
+  mapPaths.attr("fill", (_, i) => color(owner[i]));
+  outline.attr(
+    "d",
+    path(
+      topojson.mesh(
+        topo,
+        topo.objects.c,
+        (a, b) => a === b || owner[a.index] !== owner[b.index],
+      ),
+    ),
+  );
+  selectState(pick);
+  rankings();
+  $("undo").disabled = !past.length;
+  $("redo").disabled = !future.length;
+  $("year").value = year;
+  document
+    .querySelectorAll("[data-y]")
+    .forEach((b) => b.classList.toggle("on", +b.dataset.y === year));
+}
+function rankings() {
+  const k = $("rank").value;
+  $("list").innerHTML = states
+    .slice()
+    .sort((a, b) =>
+      k === "alpha"
+        ? names[a.id].localeCompare(names[b.id])
+        : k === "close"
+          ? results.votes[a.id].margin - results.votes[b.id].margin
+          : b[k] - a[k],
+    )
+    .map(
+      (s) =>
+        `<button class="pair" data-pick="${s.id}"><span>${dot(color(s.id))}${esc(names[s.id])}<br><small>${fmt(s.pop)}</small></span><b>${s.ev} EV · ${margin(results.votes[s.id])}</b></button>`,
+    )
+    .join("");
+}
+const settings = () => ({
+  style: $("preset").value,
+  seed: $("seed").value,
+  weights: fields.map((_, j) => $("w" + j).value),
+});
+const snapshot = () => ({
+  a: owner.slice(),
+  names: names.slice(),
+  pick,
+  ...applied,
+});
+function remember() {
+  past.push(snapshot());
+  if (past.length > 40) past.shift();
+  future = [];
+}
+function load(o) {
+  if (
+    !o ||
+    !Array.isArray(o.names) ||
+    !Array.isArray(o.a) ||
+    o.a.length !== rows.length ||
+    o.names.length > 436 ||
+    o.names.length < 6 ||
+    o.names.some(
+      (v, i) =>
+        typeof v !== "string" ||
+        v.length > 48 ||
+        !v.trim() ||
+        /[<>&"]/.test(v) ||
+        (i < 4 && fixed[i] !== v),
+    ) ||
+    new Set(o.names).size !== o.names.length ||
+    new Set(o.a).size !== o.names.length ||
+    o.a.some(
+      (v, i) =>
+        !Number.isInteger(v) ||
+        v >= o.names.length ||
+        (valid(i) ? v < 4 : v !== rows[i].fixed),
+    )
+  )
+    throw Error("Invalid map");
+  if (Object.hasOwn(presets, o.style)) {
+    $("preset").value = o.style;
+    preset();
+    $("seed").value = Number(o.seed) || 0;
+    if (Array.isArray(o.weights))
+      fields.forEach((_, i) => {
+        const el = $("w" + i);
+        el.value = Number(o.weights[i]);
+        el.previousElementSibling.value = el.value + "%";
+      });
+  }
+  applied = settings();
+  owner = o.a;
+  names = o.names;
+  pick =
+    Number.isInteger(o.pick) && o.pick >= 0 && o.pick < names.length
+      ? o.pick
+      : 4;
+  $("count").value = names.length - 1;
+  render();
+}
+function rebuild() {
+  if (owner.length) remember();
+  $("status").textContent = "Growing regions…";
+  requestAnimationFrame(() => {
+    try {
+      load(generate());
+      $("status").textContent = "";
+    } catch (e) {
+      console.error(e);
+      $("status").textContent = e.message;
+    }
+  });
+}
+function paint(i) {
+  if (
+    !valid(i) ||
+    pick < 4 ||
+    owner[i] === pick ||
+    !adj[i].some((j) => owner[j] === pick) ||
+    !connected(i, owner)
+  ) {
+    $("hover").textContent =
+      "Choose an adjacent county that keeps both states connected.";
+    return;
+  }
+  if (!drawing) {
+    remember();
+    drawing = true;
+  }
+  owner[i] = pick;
+  mapPaths.filter((_, j) => j === i).attr("fill", color(pick));
+}
+async function replay(y) {
+  const token = ++request;
+  try {
+    if (!cache[y]) {
+      $("status").textContent = "Matching historical counties…";
+      const h = await d3.json(endpoint + y + ".json"),
+        entry = archive.find((e) => e.y === y);
+      const candidates = entry.c
+        ? entry.c.filter((c) => c.k !== "O")
+        : [
+            { n: entry.R, k: "R", col: "#bd3d38" },
+            { n: entry.D, k: "D", col: "#2166ac" },
+          ];
+      if (candidates.length < 2) throw Error("No competing tickets available.");
+      const votes = rows.map(() => null),
+        lookup = new Map(rows.map((c) => [c.f, c])),
+        byName = new Map(
+          rows.map((c) => [c.state + "|" + c.name.toLowerCase(), c]),
+        );
+
+      for (const { properties: p } of h.topo.objects.c.geometries) {
+        if (!p?.v) continue;
+
+        const c = lookup.get(p.f) || byName.get(p.s + "|" + p.n.toLowerCase());
+        if (!c || c.state !== p.s || fixed.includes(c.state) || votes[c.i])
+          continue;
+        votes[c.i] = p.v;
+      }
+      for (const s of fixed) {
+        const group = rows.filter((c) => c.state === s);
+        if (!h.st[s]) continue;
+        for (const c of group) votes[c.i] = [];
+        votes[group[0].i] = h.st[s];
+      }
+      cache[y] = {
+        labels: candidates.map((c) => c.n),
+        abbr: candidates.map((c) => c.k),
+        colors: candidates.map((c) => c.col),
+        v: votes,
+        note:
+          y +
+          " · " +
+          votes.filter(Boolean).length +
+          " / " +
+          rows.length +
+          " modern county units covered. " +
+          (votes.includes(null)
+            ? "Partial replay · * marks states with missing returns. "
+            : "") +
+          "Historical boundaries differ. " +
+          (entry.c
+            ? "Named tickets only."
+            : "Republican and Democratic returns only. ") +
+          (entry.o ? "Excludes " + entry.o + "." : ""),
+      };
+    }
+    if (token === request) {
+      year = y;
+      render();
+      $("status").textContent = "";
+    }
+  } catch (e) {
+    if (token === request) {
+      $("status").textContent =
+        "Unable to load " + y + " returns. " + e.message;
+      $("year").value = year;
+    }
+  }
+}
+function preset() {
+  const style = $("preset").value,
+    p = presets[style],
+    fixedSize = ["capital", "original"].includes(style);
+  $("description").textContent = p[4];
+  $("count").disabled = fixedSize;
+  if (fixedSize) $("count").value = 50;
+  $("weights").innerHTML = fields
+    .map(
+      (f, i) =>
+        `<label>${f}<output>${p[i]}%</output><input type="range" id="w${i}" value="${p[i]}" ${style === "original" ? "disabled" : ""}></label>`,
+    )
+    .join("");
+  $("shuffle").disabled = fixedSize || style === "city";
+}
+function bind() {
+  $("preset").onchange = () => {
+    preset();
+    rebuild();
+  };
+  $("weights").oninput = (e) =>
+    (e.target.previousElementSibling.value = e.target.value + "%");
+  $("generate").onclick = rebuild;
+  $("shuffle").onclick = () => {
+    $("seed").value = Math.floor(Math.random() * 1e6);
+    rebuild();
+  };
+  $("view").onchange = render;
+  $("year").onchange = (e) => replay(+e.target.value);
+  $("rank").onchange = rankings;
+  $("pick").onchange = (e) => selectState(+e.target.value);
+  $("name").onchange = (e) => {
+    const name = e.target.value.trim();
+    if (pick < 4 || !name || /[<>&"]/.test(name) || names.includes(name)) {
+      e.target.value = names[pick];
+      return;
+    }
+    remember();
+    names[pick] = name;
+    render();
+  };
+  $("undo").onclick = () => {
+    if (past.length) {
+      future.push(snapshot());
+      load(past.pop());
+    }
+  };
+  $("redo").onclick = () => {
+    if (future.length) {
+      past.push(snapshot());
+      load(future.pop());
+    }
+  };
+  document.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.pick) selectState(+d.pick);
+    if (d.y) replay(+d.y);
+    if (d.n) {
+      if ($("count").disabled) {
+        $("preset").value = "balance";
+        preset();
+      }
+      $("count").value = d.n;
+      rebuild();
+    }
+    if (["inspect", "paint"].includes(b.id)) {
+      mode = b.id;
+      for (const k of ["inspect", "paint"])
+        $(k).classList.toggle("on", k === mode);
+      svg.style("cursor", mode === "paint" ? "crosshair" : "pointer");
+    }
+  };
+  $("inspect").click();
+  svg.call(zoom);
+  $("plus").onclick = () => svg.call(zoom.scaleBy, 1.5);
+  $("minus").onclick = () => svg.call(zoom.scaleBy, 0.67);
+  $("home").onclick = () => svg.call(zoom.transform, d3.zoomIdentity);
+  mapPaths
+    .on("pointerenter", (e, c) => {
+      const r = rows[c.index];
+      if (r.fixed >= 0) {
+        $("hover").textContent = r.state + " · statewide totals only";
+        return;
+      }
+      $("hover").textContent =
+        r.name +
+        ", " +
+        r.ab +
+        " · " +
+        fmt(r.pop) +
+        " residents · " +
+        names[owner[r.i]];
+      if (mode === "paint" && e.buttons === 1) paint(r.i);
+    })
+    .on("pointerdown", (e, c) => {
+      if (mode === "paint" && e.button === 0) paint(c.index);
+    })
+    .on("click", (e, c) => {
+      if (mode === "inspect") selectState(owner[c.index]);
+    })
+    .on("contextmenu", (e, c) => {
+      e.preventDefault();
+      selectState(owner[c.index]);
+    });
+  for (const event of ["pointerup", "pointercancel", "blur"])
+    window.addEventListener(event, () => {
+      if (drawing) {
+        drawing = false;
+        render();
+      }
+    });
+  $("save").onclick = () => {
+    localStorage.setItem("nation-v1", JSON.stringify(snapshot()));
+    $("status").textContent = "Map saved in this browser.";
+  };
+  $("restore").onclick = () => {
+    try {
+      remember();
+      load(JSON.parse(localStorage.getItem("nation-v1")));
+      $("status").textContent = "Saved map restored.";
+    } catch {
+      $("status").textContent = "No saved map available.";
+    }
+  };
+  $("share").onclick = async () => {
+    const bytes = new Uint8Array(
+      await new Response(
+        new Blob([JSON.stringify({ ...snapshot(), year })])
+          .stream()
+          .pipeThrough(new CompressionStream("gzip")),
+      ).arrayBuffer(),
+    );
+    const url =
+      location.href.split("#")[0] +
+      "#map=" +
+      btoa(String.fromCharCode(...bytes));
+    try {
+      await navigator.clipboard.writeText(url);
+      $("status").textContent = "Map link copied.";
+    } catch {
+      prompt("Copy map link", url);
+    }
+  };
+  $("single").onclick = () => {
+    location.href =
+      "designer.html#state=" +
+      encodeURIComponent(
+        JSON.stringify({
+          name: names[pick],
+          ab: "NS",
+          fips: states[pick].members.map((c) => c.f),
+        }),
+      );
+  };
+  $("studio").onclick = () => {
+    const used = new Set(originalNames);
+    const custom = states.slice(4).map((s) => {
+      let name = names[s.id];
+      while (used.has(name) || Object.hasOwn(Object.prototype, name))
+        name = "New " + name;
+      used.add(name);
+      const group = s.members;
+      return {
+        type: "custom",
+        id: "nation_" + s.id,
+        name,
+        ab: "N" + (s.id - 3),
+        fips: group.map((c) => c.f),
+        population: s.pop,
+        init: true,
+      };
+    });
+    sessionStorage.setItem("nation-transfer", JSON.stringify(custom));
+    location.href = "studio.html?nation=1#/2024";
+  };
+  $("download").onclick = () => {
+    const csv = d3.csvFormat(
+      rows.map((c) => ({
+        FIPS: c.f,
+        County: c.name,
+        Original: c.state,
+        State: names[owner[c.i]].replace(/^[=+@-]/, "'$&"),
+        Population: c.fixed >= 0 ? "Statewide only" : c.pop,
+      })),
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "federation.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+}
+async function init() {
+  const [h, res, extra, census] = await Promise.all(
+    ["h/2020", "results", "nation", "census2020"].map((s) =>
+      d3.json("data/" + s + ".json"),
+    ),
+  );
+  topo = h.topo;
+  geoms = topo.objects.c.geometries;
+  features = topojson.feature(topo, topo.objects.c).features.map(rewind);
+  capitals = extra.caps;
+  rivers = new Set(extra.cross);
+  originalNames = fixed.concat(
+    census.map((c) => c.name).filter((n) => !fixed.includes(n)),
+  );
+  const v20 = [],
+    v24 = [];
+  rows = features.map((f, i) => {
+    const { n: name, s: state, f: id, v } = f.properties,
+      rc = res.counties[id],
+      ab = res.states[id.slice(0, 2)].po;
+    geoms[i].index = i;
+    f.index = i;
+    const [pop, ...groups] = extra.counts[i] || [0, 0, 0, 0, 0, 0];
+    groups.push(pop - d3.sum(groups));
+    v20.push(v);
+    v24.push(rc ? [rc.R, rc.D] : null);
+    return {
+      i,
+      state,
+      ab,
+      name,
+      f: id,
+      pop,
+      groups,
+      fixed: fixed.indexOf(state),
+      center: d3.geoCentroid(f),
+      area: d3.geoArea(f),
+    };
+  });
+  for (const s of fixed) {
+    const list = rows.filter((c) => c.state === s),
+      c = list[0],
+      data = census.find((d) => d.name === s).groups,
+      r = res.states[c.f.slice(0, 2)];
+    for (const q of list) {
+      q.pop = 0;
+      q.groups = categories.map(() => 0);
+      v20[q.i] = v24[q.i] = [0, 0];
+    }
+    c.groups = [
+      data[0],
+      data[1],
+      data[7],
+      data[3],
+      data[2],
+      data[4] + data[5] + data[6],
+    ];
+    c.pop = d3.sum(data);
+    v20[c.i] = h.st[s];
+    v24[c.i] = [r.R, r.D];
+  }
+  rows.forEach((c, i) => {
+    [c.r, c.d] = v24[i];
+  });
+  cache[2024] = {
+    v: v24,
+    labels: ["Trump", "Harris"],
+    abbr: ["R", "D"],
+    colors: ["#bd3d38", "#2166ac"],
+    note: "2024 · Two-party returns",
+  };
+  cache[2020] = {
+    v: v20,
+    labels: ["Trump", "Biden"],
+    abbr: ["R", "D"],
+    colors: ["#bd3d38", "#2166ac"],
+    note: "2020 · Two-party returns",
+  };
+  adj = topojson.neighbors(geoms).map((ns) => ns.filter(valid));
+  connectIslands();
+  original = rows.map((c) => originalNames.indexOf(c.state));
+  basePop = d3.sum(rows, (c) => (c.fixed === 3 ? 0 : c.pop));
+  shares = categories.map(
+    (_, i) => d3.sum(rows, (c) => (c.fixed === 3 ? 0 : c.groups[i])) / basePop,
+  );
+  mapPaths = root
+    .selectAll("path")
+    .data(features)
+    .join("path")
+    .attr("d", path)
+    .attr("stroke", "#fff")
+    .attr("stroke-opacity", 0.38)
+    .attr("stroke-width", 0.35);
+  const border = () =>
+    root
+      .append("path")
+      .attr("fill", "none")
+      .attr("pointer-events", "none")
+      .attr("vector-effect", "non-scaling-stroke");
+  outline = border().attr("stroke", "#253e59").attr("stroke-width", 1);
+  selection = border().attr("stroke", "#10243a").attr("stroke-width", 2.8);
+  $("year").innerHTML = "<option>2024</option><option>2020</option>";
+  const requested = new URLSearchParams(location.search).get("preset");
+  if (Object.hasOwn(presets, requested)) $("preset").value = requested;
+  $("layout").hidden = false;
+  preset();
+  bind();
+  let saved;
+  if (location.hash.startsWith("#map=")) {
+    try {
+      const payload = Uint8Array.from(atob(location.hash.slice(5)), (c) =>
+        c.charCodeAt(0),
+      );
+      saved = JSON.parse(
+        await new Response(
+          new Blob([payload])
+            .stream()
+            .pipeThrough(new DecompressionStream("gzip")),
+        ).text(),
+      );
+      load(saved);
+      $("status").textContent = "Shared map loaded.";
+    } catch {
+      saved = null;
+      rebuild();
+      alert("Invalid map link. Loading the default map.");
+    }
+  } else rebuild();
+  try {
+    archive = (await d3.json(endpoint + "index.json")).years;
+    for (const e of archive.slice().reverse())
+      if (e.y < 2020) $("year").add(new Option(e.y, e.y));
+    if (saved && archive.some((e) => e.y === saved.year)) replay(saved.year);
+  } catch {
+    $("status").textContent =
+      "Historical archive unavailable. 2020 and 2024 are ready.";
+  }
+}
+init().catch((e) => {
+  console.error(e);
+  $("status").textContent = "Could not build map. " + e.message;
+});
