@@ -108,11 +108,112 @@ add(
   violet,
   "Charleston and Philadelphia offer free Black sailors, artisans and merchants the right to settle and own property. Their communities attract more voluntary migration than in the small-farm branch.",
 );
+
+add(
+  "labor",
+  "no-slavery",
+  1700,
+  "Indentured labor",
+  1,
+  2,
+  rust,
+  "Planters recruit European workers under fixed-term contracts. Coercion and debt remain serious abuses. What happens when contracts expire?",
+);
+add(
+  "german",
+  "labor",
+  1740,
+  "German farm settlements",
+  1,
+  3,
+  rust,
+  "Land grants attract families from German-speaking Europe to the Piedmont. Many former contract workers settle inland, supporting towns and local mills.",
+);
+add(
+  "irish",
+  "labor",
+  1847,
+  "Irish port migration",
+  2,
+  3,
+  rust,
+  "During the Great Famine, shipping lines recruit Irish families for Southern ports. Urban employment grows faster than inland settlement.",
+);
+add(
+  "industry",
+  "no-slavery",
+  1790,
+  "Southern industry",
+  2,
+  4,
+  blue,
+  "With plantation agriculture less dominant, investors fund mills and transport. The outcome depends on capital, education and whether workers share in productivity gains.",
+);
+add(
+  "birmingham",
+  "industry",
+  1871,
+  "Birmingham steel boom",
+  1,
+  5,
+  blue,
+  "Coal and iron deposits attract new mills. Birmingham expands through paid industrial employment and draws workers from other regions.",
+);
+add(
+  "charleston",
+  "industry",
+  1850,
+  "Charleston trade hub",
+  2,
+  5,
+  blue,
+  "Rail and port investment link Charleston to the interior. Merchants finance manufacturing as trade expands beyond agricultural exports.",
+);
+add(
+  "caribbean",
+  "free-ports",
+  1804,
+  "Caribbean migration",
+  -1,
+  3,
+  teal,
+  "After Haitian independence, port cities welcome more Caribbean families and maritime workers. Free Black communities grow through migration and family formation.",
+);
+add(
+  "merchants",
+  "free-ports",
+  1820,
+  "Black merchant networks",
+  -1,
+  4,
+  teal,
+  "Black-owned shipping firms finance mutual aid, schools and credit associations across Atlantic ports. The model lets you vary migration and urban employment independently.",
+);
+add(
+  "populism",
+  "free-farms",
+  1890,
+  "Agrarian populism",
+  -2,
+  3,
+  violet,
+  "Smallholders organize rural credit unions and campaign against railroad monopolies. The region stays more rural, even as collective bargaining expands.",
+);
+add(
+  "land-reform",
+  "populism",
+  1900,
+  "Broad land ownership",
+  -2,
+  4,
+  violet,
+  "Public land policy favors family farms. Local tax revenue funds schools and extension programs. Test whether better productivity offsets slower urban growth.",
+);
 otl(
   "revolution",
   1775,
   "Revolution begins",
-  2,
+  6,
   "Congress appeals to the inhabitants of Quebec. In the original timeline the Continental Army fails to take Quebec City and the province stays under British rule.",
 );
 add(
@@ -121,7 +222,7 @@ add(
   1775,
   "Canada joins the Revolution",
   1,
-  3,
+  7,
   teal,
   "Before independence, Congress promises protection for Catholic worship and French civil law. Delegates from the Province of Quebec join the rebellion. Modern Quebec and Ontario approximate the northern territory.",
   "canada1775",
@@ -132,7 +233,7 @@ add(
   1787,
   "Bilingual constitution",
   1,
-  4,
+  8,
   teal,
   "Quebec’s delegates demand that federal laws be issued in French and English. Ratification hinges on whether provinces may keep their own civil codes.",
 );
@@ -142,7 +243,7 @@ add(
   1783,
   "Maritimes join too",
   2,
-  4,
+  8,
   teal,
   "With Quebec in the rebellion, Britain loses its hold on the Atlantic colonies at the peace talks. Halifax becomes a rival to Boston for northern trade.",
   "maritimes",
@@ -152,14 +253,14 @@ otl(
   "start",
   1776,
   "Independence",
-  4,
+  8,
   "Thirteen colonies declare independence from Britain. A new republic begins along the Atlantic coast.",
 );
 otl(
   "constitution",
   1789,
   "Constitution in force",
-  5,
+  9,
   "The first federal government under the Constitution takes office. States share power with a new national government.",
 );
 
@@ -169,7 +270,7 @@ add(
   1789,
   "Parliamentary republic",
   1,
-  6,
+  10,
   blue,
   "In a different constitutional settlement, Congress selects the executive. A prime minister needs House confidence to govern, while the Senate retains a veto over legislation. Who forms a government when no party wins a majority?",
 );
@@ -179,7 +280,7 @@ add(
   1796,
   "Coalition cabinet",
   1,
-  7,
+  11,
   blue,
   "Neither faction commands the House. A group of independents backs the Federalists in exchange for a narrower banking charter. A budget defeat could bring down the cabinet between elections.",
 );
@@ -189,7 +290,7 @@ add(
   1796,
   "Minority government",
   2,
-  7,
+  11,
   blue,
   "The opposition agrees to support a budget without taking cabinet posts. Foreign policy splits the alliance, and the House can replace the prime minister only by electing a successor.",
 );
@@ -198,7 +299,7 @@ otl(
   "tie",
   1800,
   "Jefferson–Burr tie",
-  9,
+  13,
   "Each elector casts two undifferentiated votes for different people. Jefferson and Burr tie at 73 votes. The House chooses Jefferson on its 36th ballot. In 1804 the Twelfth Amendment separates the two offices.",
 );
 add(
@@ -207,7 +308,7 @@ add(
   1804,
   "Runner-up becomes VP",
   1,
-  10,
+  14,
   blue,
   "The Twelfth Amendment fails. Under Article II, the second-place finisher normally becomes vice president. Voters choose electors where state law allows. Party managers must coordinate those electors’ two votes to keep the intended running mate just behind the presidential nominee.",
 );
@@ -217,7 +318,7 @@ add(
   1808,
   "One elector holds back",
   1,
-  11,
+  15,
   blue,
   "One elector shifts a vote away from the running mate. The intended president wins outright, but divert too many votes and the other party’s nominee becomes vice president. Try the example below.",
 );
@@ -227,7 +328,7 @@ add(
   1808,
   "An opposition VP",
   2,
-  11,
+  15,
   blue,
   "An opposition vice president can break Senate ties and stands next in succession. The president can still exclude the VP from cabinet meetings. Would parties strike a public coalition deal or shut one another out?",
 );
@@ -237,7 +338,7 @@ add(
   1804,
   "End the Electoral College",
   -1,
-  10,
+  14,
   violet,
   "Instead of separate electoral ballots, a constitutional amendment establishes a national popular vote for presidential tickets. State voting qualifications remain unequal. Enslaved people still cannot vote, but the three-fifths rule no longer boosts a state’s weight in presidential selection.",
 );
@@ -247,7 +348,7 @@ add(
   1808,
   "Plurality wins",
   -1,
-  11,
+  15,
   violet,
   "Every ballot counts toward a national total. A voter who prefers a small party may back a stronger second choice to stop a disliked candidate. Campaigns now have a reason to turn out supporters even in lopsided states.",
 );
@@ -257,7 +358,7 @@ add(
   1808,
   "National runoff",
   -2,
-  11,
+  15,
   violet,
   "If no ticket wins a majority, the top two meet again. Voters can try a smaller party in round one, but may still vote tactically to decide who survives.",
 );
@@ -267,7 +368,7 @@ add(
   1812,
   "Popular runner-up VP",
   2,
-  12,
+  16,
   blue,
   "A second amendment replaces electors with one national ballot per voter, awarding the presidency to first place and the vice presidency to second. Supporters of a runaway leader may lend votes to an ally, risking an upset if too many defect.",
 );
@@ -276,7 +377,7 @@ otl(
   "purchase",
   1803,
   "Louisiana Purchase",
-  13,
+  17,
   "France sells Louisiana to the United States for $15 million. The treaty transfers French claims, while Indigenous nations retain control across much of the interior.",
 );
 add(
@@ -285,7 +386,7 @@ add(
   1803,
   "No Louisiana Purchase",
   -1,
-  14,
+  18,
   rust,
   "Napoleon rejects the American offer. Western farmers still need New Orleans to ship their crops. The map uses whole modern states to approximate the land outside the U.S., including some states only partly in the purchase.",
   "noPurchase",
@@ -296,7 +397,7 @@ add(
   1804,
   "A port-only deal",
   -2,
-  15,
+  19,
   rust,
   "Jefferson buys New Orleans and its approaches. The map uses modern Louisiana as a proxy. Congress must negotiate river access with its neighbors instead of organizing the interior into states.",
   "orleans",
@@ -307,7 +408,7 @@ add(
   1812,
   "A Mississippi frontier",
   -1,
-  15,
+  19,
   rust,
   "A navigation treaty gives American farmers access to the Gulf without a land sale. An independent commercial network grows along the western bank, and Congress faces fewer western statehood petitions.",
 );
@@ -316,7 +417,7 @@ otl(
   "war",
   1812,
   "War of 1812",
-  15,
+  19,
   "The United States declares war on Britain. In the original timeline the Treaty of Ghent largely restores the prewar borders. What if the peace settlement had gone differently?",
 );
 add(
@@ -325,7 +426,7 @@ add(
   1815,
   "British victory",
   -1,
-  16,
+  20,
   blue,
   "Britain enters peace negotiations with the upper hand. Indigenous negotiators seek guarantees against further U.S. expansion around the Great Lakes.",
 );
@@ -335,7 +436,7 @@ add(
   1817,
   "Great Lakes federation",
   -1,
-  17,
+  21,
   blue,
   "A treaty recognizes an independent federation of Indigenous nations. Its representatives negotiate lake trade with both powers. Modern Michigan, Wisconsin and Indiana approximate the region.",
   "lakes",
@@ -346,7 +447,7 @@ add(
   1861,
   "Armed neutrality",
   -2,
-  18,
+  22,
   blue,
   "The federation stays outside the Civil War. Its neutrality complicates Union access to western railways and ports.",
 );
@@ -356,7 +457,7 @@ add(
   1861,
   "Alliance with the Union",
   -1,
-  18,
+  22,
   blue,
   "A trade agreement guarantees Union access to lake ports in exchange for formal recognition of the federation’s sovereignty.",
 );
@@ -366,7 +467,7 @@ add(
   1815,
   "American victory",
   1,
-  16,
+  20,
   teal,
   "A different settlement at Ghent gives Washington leverage over Britain’s North American holdings. How far will the negotiators press their advantage?",
 );
@@ -376,7 +477,7 @@ add(
   1816,
   "Rupert’s Land",
   1,
-  17,
+  21,
   teal,
   "Britain cedes its claims around Hudson Bay. Indigenous nations and Métis communities challenge Washington’s authority. Will Congress push for statehood or negotiate self-government?",
   "prairie",
@@ -387,7 +488,7 @@ add(
   1816,
   "Canada annexed",
   2,
-  17,
+  21,
   "#2d7390",
   "Britain withdraws from the northern colonies. The new union faces competing demands over language, religion and representation.",
   "canada",
@@ -398,7 +499,7 @@ add(
   1850,
   "Northern free states",
   1,
-  18,
+  22,
   teal,
   "Three new free states gain six Senate seats. Southern leaders demand stronger guarantees for slavery as the balance in Congress shifts.",
 );
@@ -408,7 +509,7 @@ add(
   1851,
   "Métis self-rule",
   2,
-  18,
+  22,
   teal,
   "A Red River assembly wins the right to govern local land and language policy. Statehood is postponed.",
 );
@@ -418,7 +519,7 @@ add(
   1856,
   "Early secession crisis",
   1,
-  19,
+  23,
   teal,
   "A coalition of slaveholding states threatens to leave the Union four years before Lincoln’s election. The new northern senators oppose further concessions.",
 );
@@ -428,7 +529,7 @@ add(
   1869,
   "Métis republic",
   2,
-  19,
+  23,
   teal,
   "Red River delegates secure independence by treaty. Manitoba stands in for the new republic on this map.",
   "metis",
@@ -439,7 +540,7 @@ add(
   1838,
   "Quebec independence",
   2,
-  20,
+  24,
   "#2d7390",
   "A constitutional convention recognizes an independent Quebec. The rest of the northern union remains intact.",
   "quebec",
@@ -450,7 +551,7 @@ add(
   1840,
   "Bilingual federation",
   1,
-  20,
+  24,
   "#2d7390",
   "A constitutional amendment protects French-language courts and schools. Quebec remains in the federation.",
 );
@@ -459,7 +560,7 @@ otl(
   "removal",
   1830,
   "Indian Removal Act",
-  18,
+  22,
   "Congress authorizes the negotiation of land exchanges. Federal and state coercion leads to forced removals, including the Cherokee Trail of Tears. Tribal nations retain sovereignty despite dispossession.",
 );
 add(
@@ -468,7 +569,7 @@ add(
   1832,
   "Cherokee jurisdiction",
   -1,
-  19,
+  23,
   teal,
   "In Worcester v. Georgia, the Supreme Court held that Georgia law had no force in Cherokee territory. In this branch federal officials enforce the ruling and uphold Cherokee jurisdiction in the Southeast.",
 );
@@ -478,7 +579,7 @@ add(
   1838,
   "Treaty partnership",
   -1,
-  20,
+  24,
   teal,
   "The Cherokee Nation remains on its southeastern homeland. Its government negotiates road access and customs agreements directly with Washington. Georgia challenges the agreement at the next election.",
 );
@@ -488,7 +589,7 @@ add(
   1838,
   "Independent Cherokee nation",
   -2,
-  20,
+  24,
   teal,
   "A new treaty recognizes the Cherokee Nation as an independent neighbor. Its council controls entry and land sales. The agreement leaves neighboring nations free to negotiate their own terms.",
 );
@@ -497,7 +598,7 @@ otl(
   "annex-texas",
   1845,
   "Texas joins the U.S.",
-  21,
+  25,
   "The Republic of Texas accepts annexation and enters the Union as the 28th state. The disputed southern border becomes a flashpoint with Mexico.",
 );
 add(
@@ -506,7 +607,7 @@ add(
   1845,
   "Texas stays independent",
   -1,
-  22,
+  26,
   rust,
   "Texas rejects annexation. Its leaders seek Mexican recognition and a settlement of the border dispute. Without Texas in the Union, the expansion of slavery and the case for war with Mexico look different. The map uses modern Texas as a proxy.",
   "texas",
@@ -517,7 +618,7 @@ add(
   1861,
   "Neutral Texas",
   -1,
-  23,
+  27,
   rust,
   "Texas refuses to join the Confederacy. Merchants push for neutrality to protect Gulf trade, while enslaved Texans seek freedom across the Mexican border.",
 );
@@ -527,7 +628,7 @@ add(
   1861,
   "Confederate alliance",
   -2,
-  23,
+  27,
   rust,
   "The slaveholding republic signs a treaty with the Confederacy but keeps its own congress. A Union blockade divides merchants and plantation owners over the cost of the alliance.",
 );
@@ -536,7 +637,7 @@ otl(
   "cession",
   1848,
   "Mexican Cession",
-  24,
+  28,
   "The Treaty of Guadalupe Hidalgo ends the Mexican-American War. The acquisition of western lands intensifies the dispute over the expansion of slavery.",
 );
 add(
@@ -545,7 +646,7 @@ add(
   1848,
   "All Mexico movement",
   -1,
-  25,
+  29,
   rust,
   "The movement to annex all of Mexico wins a congressional majority. The terms of admission become the central dispute.",
   "mexico",
@@ -556,7 +657,7 @@ add(
   1848,
   "Mexico keeps the West",
   -2,
-  25,
+  29,
   rust,
   "A limited peace settlement leaves the Pacific Southwest outside the Union. The map approximates the cession with whole modern states.",
   "west",
@@ -567,7 +668,7 @@ add(
   1854,
   "Territorial government",
   -2,
-  26,
+  30,
   rust,
   "Congress delays full representation. Territorial leaders organize a campaign for equal political rights.",
 );
@@ -577,7 +678,7 @@ add(
   1854,
   "Equal admission",
   -1,
-  26,
+  30,
   rust,
   "New delegations enter Congress. A bilingual coalition demands federal guarantees for local civil law.",
 );
@@ -586,7 +687,7 @@ otl(
   "fugitive-act",
   1850,
   "Fugitive Slave Act",
-  25,
+  29,
   "The Compromise of 1850 strengthens federal enforcement of slavery in free states. Black communities, vigilance committees and abolitionists organize resistance to the capture of fugitives.",
 );
 add(
@@ -595,7 +696,7 @@ add(
   1854,
   "Northern separation",
   1,
-  26,
+  30,
   blue,
   "In this alternate crisis, resistance to the Fugitive Slave Act becomes a secession movement. The six New England states and New York leave together. Their convention faces a choice between independence and ties to British North America.",
   "northeast",
@@ -606,7 +707,7 @@ add(
   1855,
   "Northeastern republic",
   1,
-  27,
+  31,
   blue,
   "An independent republic refuses extradition under the Fugitive Slave Act. Boston and New York negotiate access to the Great Lakes. Without the breakaway states’ congressional seats, slaveholders gain influence in Washington.",
 );
@@ -616,7 +717,7 @@ add(
   1867,
   "Northeast joins Canada",
   2,
-  27,
+  31,
   blue,
   "After a provisional union, the seven states enter Canadian Confederation as provinces. Their population shifts parliamentary power toward the Atlantic coast. Quebec seeks stronger language protections in return for its support.",
 );
@@ -625,7 +726,7 @@ otl(
   "lincoln",
   1860,
   "Lincoln elected",
-  28,
+  32,
   "Lincoln wins a four-way presidential race. Secession begins in December.",
   1860,
 );
@@ -633,7 +734,7 @@ otl(
   "civil",
   1861,
   "Civil War begins",
-  29,
+  33,
   "The attack on Fort Sumter begins the Civil War. In the original timeline the Union survives and slavery is abolished.",
 );
 add(
@@ -642,7 +743,7 @@ add(
   1865,
   "Confederate separation",
   1,
-  30,
+  34,
   violet,
   "A negotiated settlement leaves eleven states outside the Union and slavery intact there. Political conflict continues over emancipation and the border.",
   "south",
@@ -653,7 +754,7 @@ add(
   1880,
   "Reunification talks",
   1,
-  31,
+  35,
   violet,
   "Economic isolation brings both governments to negotiations. Abolition and equal citizenship become conditions of reunion.",
 );
@@ -663,7 +764,7 @@ add(
   1880,
   "Permanent division",
   2,
-  31,
+  35,
   violet,
   "Two separate governments build competing institutions. The border remains in place into the twentieth century.",
 );
@@ -674,7 +775,7 @@ add(
   1848,
   "Imperial America",
   -1,
-  27,
+  31,
   rust,
   "A larger Mexican Cession brings six northern regions into the U.S., represented here by today’s Mexican border states. Congress postpones statehood. A generation later, a bloc of territorial delegates demands an equal voice in Washington.",
   "north",
@@ -685,7 +786,7 @@ add(
   1898,
   "Cuba annexed",
   -1,
-  39,
+  43,
   rust,
   "The U.S. wins the Spanish–American War as it did historically, but Congress reverses the Teller Amendment’s promise to leave Cuba to its people. Annexation puts Washington in conflict with Cuban independence leaders.",
   "cuba",
@@ -696,7 +797,7 @@ add(
   1902,
   "Cuban independence",
   -2,
-  39,
+  43,
   rust,
   "Washington honors the promise of Cuban independence. Cuban leaders seek a trading partnership with the northern Mexican territories, whose delegates still lack voting seats in Congress.",
 );
@@ -706,7 +807,7 @@ add(
   1903,
   "Panama annexed",
   -1,
-  40,
+  44,
   rust,
   "In actual history Panama separated from Colombia and granted the U.S. rights in the Canal Zone. Here Washington claims the entire isthmus instead. Panamanian independence leaders contest the settlement.",
   "isthmus",
@@ -717,7 +818,7 @@ add(
   1907,
   "Filibuster expansion",
   -1,
-  41,
+  45,
   rust,
   "A revival of private expansionist expeditions, known as filibustering, ends in U.S. annexation of Nicaragua and Honduras. Local governments reject the claim. Congress faces a choice between representation and withdrawal.",
   "central",
@@ -728,7 +829,7 @@ add(
   1912,
   "Equal statehood",
   -1,
-  42,
+  46,
   rust,
   "A coalition of territorial delegates wins voting representation and statehood. Spanish-speaking constituencies hold the balance in several presidential contests. The map shows the union’s extent, not a forecast of voter preferences.",
 );
@@ -738,7 +839,7 @@ add(
   1912,
   "Independence treaties",
   -2,
-  42,
+  46,
   rust,
   "Washington recognizes Nicaragua, Honduras and Panama as independent states. A multilateral canal treaty replaces direct rule. Cuba and the northern Mexican territories remain in the union.",
   "withdrawal",
@@ -747,7 +848,7 @@ otl(
   "fort-laramie",
   1868,
   "Fort Laramie treaty",
-  32,
+  36,
   "The treaty establishes the Great Sioux Reservation, including the Black Hills. The U.S. takes the Black Hills in 1877 despite treaty protections.",
 );
 add(
@@ -756,7 +857,7 @@ add(
   1877,
   "Black Hills retained",
   1,
-  33,
+  37,
   teal,
   "The U.S. honors the treaty. Lakota communities retain the Black Hills and determine access to the land. The Dakota statehood debate must now address jurisdiction and treaty boundaries.",
 );
@@ -766,7 +867,7 @@ add(
   1889,
   "States around treaty land",
   1,
-  34,
+  38,
   teal,
   "North and South Dakota enter the Union with treaty land excluded from state jurisdiction. Lakota leaders negotiate cross-border rail and grazing agreements.",
 );
@@ -776,7 +877,7 @@ add(
   1889,
   "Independent Plains union",
   2,
-  34,
+  38,
   teal,
   "Several Lakota and allied communities form a voluntary diplomatic union. Washington recognizes its external independence. Other Plains nations decide separately whether to join.",
 );
@@ -785,7 +886,7 @@ otl(
   "reconstruction",
   1877,
   "Reconstruction ends",
-  35,
+  39,
   "Federal troops withdraw from the vicinity of the last contested Southern statehouses. White supremacist violence and discriminatory laws undermine Black political participation.",
 );
 add(
@@ -794,7 +895,7 @@ add(
   1877,
   "Reconstruction endures",
   1,
-  36,
+  40,
   teal,
   "A congressional coalition keeps funding federal election supervision and enforcement of the Reconstruction amendments. Black voters and local organizers retain more political power. The next test is whether these protections survive a change in government.",
 );
@@ -804,7 +905,7 @@ add(
   1891,
   "Federal elections law",
   1,
-  37,
+  41,
   teal,
   "The Federal Elections Bill survives the Senate. Voters can petition for federal supervision of congressional elections. Black officeholders and their allies press for enforcement beyond federal races.",
 );
@@ -814,7 +915,7 @@ add(
   1894,
   "A durable fusion party",
   2,
-  37,
+  41,
   teal,
   "Black Republicans and white Populists build a cross-racial coalition around public education and farm credit. With intimidation prosecuted, the coalition survives a contested election and challenges one-party rule.",
 );
@@ -823,7 +924,7 @@ otl(
   "spanish-war",
   1898,
   "War with Spain",
-  38,
+  42,
   "The United States defeats Spain. Spain relinquishes sovereignty over Cuba. Following U.S. military occupation, the Republic of Cuba is inaugurated in 1902.",
 );
 
@@ -833,7 +934,7 @@ add(
   1900,
   "American Empire",
   1,
-  39,
+  43,
   violet,
   "Rather than a patchwork of territorial arrangements, Congress offers statehood to Hawaii, Cuba, Puerto Rico and the Philippines. In this scenario all four enter as states. Cuban and Filipino independence movements challenge whether admission can settle the question of consent.",
   "empire",
@@ -844,7 +945,7 @@ add(
   1912,
   "Island voting bloc",
   1,
-  40,
+  44,
   violet,
   "The four states send eight senators to Washington. Their delegations coordinate on shipping, tariffs and language rights, but split over whether Congress should offer an exit referendum.",
 );
@@ -854,7 +955,7 @@ add(
   1946,
   "Philippine referendum",
   2,
-  40,
+  44,
   violet,
   "A negotiated constitutional process lets the Philippines vote for independence. Hawaii, Cuba and Puerto Rico remain states. Philippine representation ends and the House is reapportioned.",
   "commonwealth",
@@ -864,7 +965,7 @@ otl(
   "wilson",
   1912,
   "Wilson elected",
-  43,
+  47,
   "Republicans split between Taft and Roosevelt. Woodrow Wilson wins the presidency.",
   1912,
 );
@@ -874,7 +975,7 @@ add(
   1912,
   "Roosevelt wins",
   -1,
-  44,
+  48,
   blue,
   "The Progressive ticket takes the White House. Its leaders must decide whether to reunite with the Republicans.",
 );
@@ -884,7 +985,7 @@ add(
   1916,
   "Three-party system",
   -2,
-  45,
+  49,
   blue,
   "Progressives keep their own ballot line. Coalition agreements become a regular part of congressional elections.",
   "same",
@@ -896,7 +997,7 @@ add(
   1916,
   "Republican reunion",
   -1,
-  45,
+  49,
   blue,
   "Roosevelt negotiates a joint ticket and the two wings of the party reunite.",
 );
@@ -905,7 +1006,7 @@ otl(
   "suffrage",
   1920,
   "19th Amendment",
-  44,
+  48,
   "Ratification bars federal and state governments from denying voting rights on account of sex. Many women already voted in western states. Racial discrimination and citizenship restrictions still keep many others from the polls.",
 );
 add(
@@ -914,7 +1015,7 @@ add(
   1920,
   "Ratification falls short",
   1,
-  45,
+  49,
   violet,
   "Tennessee votes no and the amendment stalls. Women keep voting wherever state law already permits it. Presidential campaigns face different electorates across state lines, and suffrage groups choose where to focus next.",
 );
@@ -924,7 +1025,7 @@ add(
   1924,
   "State by state",
   1,
-  46,
+  50,
   violet,
   "Organizers secure presidential voting rights in several more states. A woman can vote for president there while remaining excluded from some state elections. Neither party can assume women would vote as a bloc.",
 );
@@ -934,7 +1035,7 @@ add(
   1936,
   "New Deal ratification",
   2,
-  46,
+  50,
   violet,
   "A renewed coalition secures the remaining ratifications in 1936. Campaigns rush to register newly eligible voters. Poll taxes and discriminatory registration still exclude many Black women and men.",
 );
@@ -943,7 +1044,7 @@ otl(
   "quotas",
   1924,
   "Johnson–Reed Act",
-  47,
+  51,
   "The Immigration Act of 1924 tightens the quotas introduced in 1921, favors northern and western Europe and largely excludes Asian immigration. Immigration continues, including from the Western Hemisphere.",
 );
 add(
@@ -952,7 +1053,7 @@ add(
   1924,
   "No Johnson–Reed Act",
   1,
-  48,
+  52,
   teal,
   "Congress rejects the 1924 bill. The temporary 1921 quotas still matter, as do existing Asian exclusion laws. The next vote determines whether restrictions persist.",
 );
@@ -962,7 +1063,7 @@ add(
   1924,
   "Quotas expire",
   1,
-  49,
+  53,
   teal,
   "The temporary quotas lapse. More families from southern and eastern Europe settle in industrial cities before the Depression. The U.S. population could be larger by 1940, although jobs and passage costs still limit migration.",
 );
@@ -972,7 +1073,7 @@ add(
   1924,
   "1921 limits extended",
   2,
-  49,
+  53,
   teal,
   "Congress keeps the earlier formula. It permits more arrivals from southern and eastern Europe than Johnson–Reed would have allowed, but families still face long waits.",
 );
@@ -981,7 +1082,7 @@ otl(
   "term-limit",
   1951,
   "22nd Amendment",
-  50,
+  54,
   "After Franklin Roosevelt wins four elections, the states ratify a constitutional limit on presidential elections. Harry Truman is exempt.",
 );
 add(
@@ -990,7 +1091,7 @@ add(
   1951,
   "No presidential term cap",
   -1,
-  51,
+  55,
   blue,
   "Ratification fails. Presidents can still seek a third elected term, but they must win a nomination and another election. Which matters more, the precedent of stepping aside or the appeal of incumbency?",
 );
@@ -1000,7 +1101,7 @@ add(
   1960,
   "Eisenhower runs again",
   -1,
-  52,
+  56,
   blue,
   "Eisenhower decides to run despite concerns about his health. Nixon must decide whether to wait, and Kennedy faces a popular incumbent instead of the sitting vice president.",
 );
@@ -1010,7 +1111,7 @@ add(
   2016,
   "Obama seeks a third term",
   -2,
-  52,
+  56,
   blue,
   "Earlier presidents keep the two-term custom. Obama breaks it in 2016 and asks Democrats for another nomination. His challengers turn the primary into a referendum on presidential succession.",
 );
@@ -1019,7 +1120,7 @@ otl(
   "reform-1965",
   1965,
   "Hart–Celler Act",
-  53,
+  57,
   "The Immigration and Nationality Act of 1965 phases out national-origins quotas and prioritizes family reunification and certain skills. It also introduces a numerical ceiling for the Western Hemisphere.",
 );
 add(
@@ -1028,7 +1129,7 @@ add(
   1965,
   "No Hart–Celler Act",
   -1,
-  54,
+  58,
   violet,
   "The reform fails. The existing quota system still favors European origins. Without the new Western Hemisphere ceiling, migration from the Americas could follow a different course. Total immigration depends on what Congress does next.",
 );
@@ -1038,7 +1139,7 @@ add(
   1980,
   "Quotas stay in place",
   -2,
-  55,
+  59,
   violet,
   "Assume Congress keeps the old quotas and adds tight limits across the Americas. Fewer people immigrate over subsequent decades. In this branch the U.S. has a smaller population and a higher non-Hispanic White share than in the original timeline. The size of either change is uncertain.",
 );
@@ -1048,7 +1149,7 @@ add(
   1980,
   "Delayed reform",
   -1,
-  55,
+  59,
   violet,
   "A later coalition abolishes national-origins quotas in favor of employment visas. Immigration rebounds, but different family networks shape where newcomers settle and which cities grow fastest.",
 );
@@ -1057,7 +1158,7 @@ otl(
   "watergate",
   1974,
   "Nixon resigns",
-  56,
+  60,
   "Gerald Ford becomes president following Nixon’s resignation. The scandal opens a debate about electoral reform.",
 );
 add(
@@ -1066,7 +1167,7 @@ add(
   1975,
   "Proportional reform",
   1,
-  57,
+  61,
   violet,
   "Reformers secure a proportional House system. Smaller parties can now win representation without carrying whole districts.",
   "same",
@@ -1079,7 +1180,7 @@ add(
   1976,
   "Pacific republic",
   -1,
-  57,
+  61,
   teal,
   "After Watergate, a constitutional crisis produces a negotiated separation. California, Oregon and Washington form an independent republic. Ports, water agreements and citizenship dominate the first negotiations.",
   "pacific",
@@ -1090,7 +1191,7 @@ add(
   1980,
   "Common market",
   -1,
-  58,
+  62,
   teal,
   "The republic and the U.S. agree to free movement and shared customs rules. Residents can work across the border, but only U.S. states participate in presidential elections.",
 );
@@ -1100,7 +1201,7 @@ add(
   1980,
   "A Pacific dollar",
   -2,
-  58,
+  62,
   teal,
   "The republic chooses its own currency and trade policy. Exporters favor Pacific trade agreements while inland communities seek guaranteed access to American markets.",
 );
@@ -1108,7 +1209,7 @@ otl(
   "florida",
   2000,
   "Florida recount",
-  58,
+  62,
   "George W. Bush wins the Electoral College while Al Gore wins the national popular vote. Florida’s narrow margin prompts debate over how states award electors.",
 );
 add(
@@ -1117,7 +1218,7 @@ add(
   2004,
   "Proportional electors",
   1,
-  59,
+  63,
   violet,
   "All states and DC divide their electors by statewide vote share. Maine and Nebraska replace their district rules. Campaigns have a reason to seek votes even in states they are unlikely to win.",
 );
@@ -1127,7 +1228,7 @@ add(
   2008,
   "House decides ties",
   1,
-  60,
+  64,
   violet,
   "The existing majority requirement remains. If no presidential candidate wins a majority of electors, the House chooses among the top three, with one vote per state delegation. A small party could deny both major candidates a majority.",
 );
@@ -1137,7 +1238,7 @@ add(
   2008,
   "Popular runoff",
   2,
-  60,
+  64,
   violet,
   "A second amendment sends the two leading presidential candidates to a national popular runoff whenever nobody wins an electoral majority. Smaller parties bargain for endorsements between rounds.",
 );
@@ -1146,7 +1247,7 @@ otl(
   "today",
   2024,
   "2024 election",
-  61,
+  65,
   "Donald Trump wins the Electoral College. Explore a different electoral system in the party simulator.",
   2024,
 );
@@ -1156,7 +1257,7 @@ add(
   2025,
   "Six-party realignment",
   -1,
-  62,
+  66,
   rust,
   "A new electoral system lets factions leave both major parties and compete on separate tickets.",
   "same",
@@ -1420,7 +1521,8 @@ function score(input) {
           : "Adams wins. Ally Baker is VP.");
 }
 document.addEventListener("input", (e) => {
-  if (e.target.matches("input[type=range]")) score(e.target);
+  if (e.target.matches("#details input[type=range],#pair input[type=range]"))
+    score(e.target);
 });
 function entry(n) {
   return (
@@ -1439,6 +1541,9 @@ function entry(n) {
     "</h2><p>" +
     esc(n.story) +
     "</p>" +
+    '<button class="next" data-population="' +
+    esc(n.id) +
+    '">Population & economy</button>' +
     allocation(n) +
     ballotExample(n) +
     map(n)

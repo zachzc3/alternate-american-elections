@@ -111,6 +111,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
   <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="north_america.html">Populations &amp; Borders</a><a aria-current="page" class="on" href="swing.html">Swingometer</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
   <div class="h1row"><h1><span id="yr">2024</span> Swingometer</h1><div class="seg" id="years"><button data-y="2024" class="on">2024</button><button data-y="2020">2020</button><button data-y="2016">2016</button></div></div>
+  <div id="apportion" style="margin:8px 0;color:#10766d" hidden>Population scenario · 2024 state elector counts only. Voting preferences and turnout remain at their historical baseline until edited. States with changed district counts use winner-take-all. <a href="swing.html">Restore official allocation</a></div>
   <div class="sub">Adjust turnout and party support to see which states flip. Each year starts with actual state results.</div>
 <div class="jump"><a href="#demographics">Adjust groups ↓</a><a href="#summary">View results ↓</a></div></header>
 <div class="wrap">
@@ -261,11 +262,29 @@ function run(vals) {   // vals: [{h: national Democratic share, t: national turn
     return {dl: logit(H1 / (1 - O)) - logit(H0 / (1 - O)), k: x.t / (b.v / b.c)}; });
   return runShift(SHIFT, true);
 }
+function applyAllocation(sw) {
+  const raw = new URLSearchParams(location.search).get("allocation");
+  if (!raw) return sw;
+  const values = raw.split("-").map(Number);
+  const states = Object.values(sw.states).sort((a,b)=>a.po.localeCompare(b.po));
+  if (values.length !== 51 || d3.sum(values) !== 538 ||
+    states.some((s,i)=>!Number.isInteger(values[i]) || values[i]<3 || (s.po==="DC" && values[i]!==3))) return sw;
+  const changed = new Set();
+  const copy = structuredClone(sw);
+  for (const [id,s] of Object.entries(copy.states)) {
+    const ev=values[states.findIndex(a=>a.po===s.po)];
+    if (ev!==s.ev) changed.add(id);
+    s.ev=ev;
+  }
+  copy.districts=copy.districts.filter(([id])=>!changed.has(id));
+  copy.modeled=true;
+  return copy;
+}
 function evs(S) {
   let D = 0, R = 0;
   const dist = [];
   for (const s of Object.values(S)) {
-    const split = s.d.po === "ME" || s.d.po === "NE";
+    const split = SW.districts.some(([id])=>id===s.f);
     const ev = split ? 2 : s.d.ev;
     if (s.D > s.R) D += ev; else R += ev;
     s.evD = s.D > s.R ? ev : 0; s.evR = ev - s.evD;
@@ -322,12 +341,12 @@ function update() {
     if ((district.m < 0) !== (b0.dist[i].m < 0)) flipped.push(district.n);
   });
   flipped.sort((a, b) => a.localeCompare(b));
-  const baseline = YR === 2016 ? "pledged 2016 result" : `real ${YR} result`;
+  const baseline = SW.modeled ? "scenario baseline" : YR === 2016 ? "pledged 2016 result" : `real ${YR} result`;
   d3.select("#summary").html(`<div class="cand d"><span class="nm">${Y.D}${win === "D" ? " ✓" : ""}</span><span class="ev">${E.D}</span><span class="pv">${fmt(Math.round(H))} votes · ${pct(H / V)}</span></div>
     <div class="need">270 to win<br><b class="m ${R > H ? "R" : "D"}">${mtxt((R - H) / V)}</b> popular vote<br>${fmt(Math.round(V))} votes</div>
     <div class="cand r"><span class="nm">${Y.R}${win === "R" ? " ✓" : ""}</span><span class="ev">${E.R}</span><span class="pv">${fmt(Math.round(R))} votes · ${pct(R / V)}</span></div>
     <div class="evbar"><div style="width:${E.D / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${E.R / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
-    <div class="delta">${dD === 0 ? `Same electoral vote totals as the ${baseline} (${Y.real})` : `Compared with the ${baseline} &middot; <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)} EV</b>`}${!win ? " · <b>269–269: the House would decide</b>" : ""}
+    <div class="delta">${dD === 0 ? `Same electoral vote totals as the ${baseline} (${SW.modeled ? b0.D+" D / "+b0.R+" R" : Y.real})` : `Compared with the ${baseline} &middot; <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)} EV</b>`}${!win ? " · <b>269–269: the House would decide</b>" : ""}
       ${YR === 2016 ? "<div>2016 baseline counts electoral votes as pledged based on election results.</div>" : ""}
       ${flipped.length ? `<div><b>Flipped</b> &middot; ${flipped.join(", ")}</div>` : ""}</div>`);
   LASTS = S;
@@ -489,12 +508,12 @@ function drawMap(S, E) {
         .style("left", Math.min(innerWidth - 260, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); })
     .on("mouseleave", () => tip.style("display", "none"))
     .on("click", (e, f) => openPanel(f.id));
-  const items = FEATS.filter(f => S[f.id]).map(f => { const b = bigPart(f), s = S[f.id]; return {c: path.centroid(b), a: path.area(b), ab: s.d.po, ev: s.d.po === "ME" || s.d.po === "NE" ? `${s.evD}·${s.evR}` : s.d.ev}; }).filter(o => isFinite(o.c[0]));
+  const items = FEATS.filter(f => S[f.id]).map(f => { const b = bigPart(f), s = S[f.id]; return {c: path.centroid(b), a: path.area(b), ab: s.d.po, ev: SW.districts.some(([sf])=>sf===f) ? `${s.evD}·${s.evR}` : s.d.ev}; }).filter(o => isFinite(o.c[0]));
   const L = svg.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
   items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] - 1).style("font-size", o.a < 1500 ? "9.5px" : null).text(o.ab).append("tspan").attr("x", o.c[0]).attr("dy", "1.1em").text(o.ev));
   const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
   side.forEach((o, i) => { const yy = top0 + i * 16; L.append("path").attr("class", "evlead").attr("d", `M${o.c[0]},${o.c[1]}L922,${yy - 4}`); L.append("text").attr("class", "evl co").attr("x", 926).attr("y", yy).text(`${o.ab} ${o.ev}`); });
-  d3.select("#splits").html(`Split electoral votes: ${E.dist.map(x => `<b class="m ${x.m < 0 ? "D" : "R"}">${x.n} ${mtxt(x.m)}</b>`).join(" · ")} (two-party margin, moved on the same log-odds scale as its state). Shown as ${Y.Ds}·${Y.Rs} on the map.`);
+  d3.select("#splits").html(!E.dist.length ? "All states use winner-take-all." : `Split electoral votes: ${E.dist.map(x => `<b class="m ${x.m < 0 ? "D" : "R"}">${x.n} ${mtxt(x.m)}</b>`).join(" · ")} (two-party margin, moved on the same log-odds scale as its state). Shown as ${Y.Ds}·${Y.Rs} on the map.`);
 }
 const GA = ["WNC", "WC", "Black", "Hisp.", "Asian/oth."];
 function drawTable(S, N, V) {
@@ -587,7 +606,8 @@ async function setYear(y) {
   const [sw, cg] = await Promise.all([CACHE[y] || d3.json("data/" + YEARS[y].file + DV),
     y === 2024 || CGEO[y] ? null : d3.json(`data/h/${y}.json` + DV).then(d => d.topo)]);
   CACHE[y] = sw; sw.y = y; if (cg) CGEO[y] = cg;
-  YR = y; Y = YEARS[y]; SW = sw;
+  YR = y; Y = YEARS[y]; SW = y===2024 ? applyAllocation(sw) : sw;
+  document.getElementById("apportion").hidden=!SW.modeled;
   d3.select("#yr").text(y); d3.selectAll("#years button").classed("on", function () { return +this.dataset.y === y; });
   d3.select("#start").html(`<b>Starting point.</b> ${START[y]}, with white citizens split by degree using the American Community Survey 2020–24 (table C15002H); college-educated whites vote at 1.38 times the rate of other whites (CPS 2024 Table 5)${y === 2024 ? "" : "; both from 2024, the latest available, applied to " + y}. In each state, every group's vote is first moved by how far that group in the state votes from the same group nationally in the Cooperative Election Study (CES, a survey of about 60,000 people each election year whose votes are checked against voter files; where a state's sample of a group is small, white voters lean on their region and other groups on the nation). So white voters in Alabama start well to the right of white voters in Vermont, and Black and Hispanic voters keep most of their own lean even in deep-red states. Each state's turnout is then scaled to its real vote total, and the groups' votes are moved by one small state-wide amount (smaller for Black voters, whose vote varies less from state to state) until the state comes out exactly as it really voted. So the sliders start at the real ${y} map, and the national numbers they show land close to the exit poll.${y === 2016 ? " Seven faithless electors changed the official 2016 count to Trump 304, Clinton 227; here every state's electors vote as pledged (306–232)." : ""}`);
   const sx = SW.sex.exit;
