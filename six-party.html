@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six-Party America — how every state and county might vote</title>
+<meta name="description" content="Split the 2024 vote into six parties using the primary candidates each place liked, and see which party every state and county would lean toward.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#f3f6fb;color:#142744;font:14px/1.45 Inter,system-ui,sans-serif}[hidden]{display:none!important}
+h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 6px}h3{font-size:14px;margin:14px 0 4px}
+.sub,.note{color:#506580;font-size:13px;max-width:900px}.note{font-size:12.5px;margin-top:6px}
+.sixgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px;align-items:start;margin-top:12px}@media(max-width:980px){.sixgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:1px solid #dbe3ed;border-radius:14px;padding:14px 16px}.sixgrid .card+.card,.six .card{margin-top:0}.stack{display:grid;gap:14px;min-width:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools button,.tools select{font:inherit;font-size:14px;min-height:40px;border:1px solid #dbe3ed;border-radius:8px;background:#fff;color:inherit;padding:6px 12px;cursor:pointer}
+.tools button.on{background:#2056bf;color:#fff;border-color:#2056bf}
+.six{padding-top:12px}.six svg{display:block;width:100%;height:auto;margin-top:8px}.six svg path.a{cursor:pointer}.six svg .m{fill:none;stroke:#fff;pointer-events:none}.six svg .pick{fill:none;stroke:#142744;stroke-width:2.2;pointer-events:none}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:8px}.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.score{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}@media(max-width:740px){.score{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:22px}}
+.score div{border-top:4px solid;padding:6px 2px 0;font-size:12px;color:#506580}.score b{display:block;font-size:13px;color:#142744;line-height:1.2;min-height:2.4em}.score strong{display:block;font-size:22px;color:#142744;line-height:1.15}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;font-size:13px;margin:6px 0}.bar i{grid-column:1/-1;display:block;height:9px;border-radius:5px;background:#eff4fa;overflow:hidden}.bar i span{display:block;height:100%}
+.kind{font-size:14.5px;margin:0 0 8px}.tag{display:inline-block;font-size:12px;border-radius:6px;padding:2px 7px;background:#e8f3ec;color:#17603d}.tag.est{background:#fdf0dc;color:#7c4a00}
+.lk{border:0;background:none;font:inherit;color:#2056bf;text-decoration:underline;padding:4px 2px;cursor:pointer;text-align:left}
+input[type=range]{width:100%;height:28px;accent-color:#b3201c}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 6px;border-bottom:1px solid #dbe3ed;text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.tw{overflow:auto;max-height:520px}th{position:sticky;top:0;background:#fff}
+#tip{position:fixed;display:none;pointer-events:none;background:#fff;border:1px solid #dbe3ed;border-radius:8px;box-shadow:0 4px 16px #0002;padding:8px 10px;font-size:12.5px;z-index:9;width:230px}
+.about{margin-top:14px}.about p{max-width:900px;margin:0 0 9px}
+</style>
+<link rel="stylesheet" href="elections.css">
+</head>
+<body>
+<header class="top">
+  <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
+  <nav id="siteNav" aria-label="Election tools" class="sections"><strong title="Alternate American Elections" style="display:inline-flex;align-items:center;gap:7px;color:#183767;letter-spacing:.06em"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#17396b"/><path fill="#fff" d="M14 3l2.4 6.5H23l-5.3 4 2 6.5-5.7-4-5.7 4 2-6.5-5.3-4h6.6Z"/><path stroke="#ff706a" stroke-width="3" d="M6 24h16"/></svg>AAE</strong><a href="index.html">Alternate Timelines</a><a href="studio.html">Make Your Own Election</a><a href="map-studio/index.html">Electoral Map Studio</a><a href="designer.html">Design a State</a><a href="nation.html">Redesign America</a><a href="north_america.html">Populations &amp; Borders</a><a href="swing.html">Swingometer</a><a aria-current="page" class="on" href="six-party.html">Six-Party America</a><a href="https://zachzc3.github.io/politics/" style="margin-left:auto;color:#6c6a63">Real Politics Atlas ↗</a></nav>
+  <h1>Six-Party America</h1>
+  <div class="sub">If the U.S. had six parties, what kind of state would each one be? This splits the real 2024 vote using the primary candidates each place liked.</div>
+</header>
+<div class="wrap six">
+  <div class="card"><div class="score" id="score"></div><div class="note" id="scoreNote"></div></div>
+  <div class="sixgrid">
+    <div class="stack">
+      <div class="card">
+        <div class="tools"><button data-g="s">States</button><button data-g="c">Counties</button><select id="view" aria-label="What the map shows"></select><button id="back" hidden>Whole country</button></div>
+        <svg id="map" viewBox="0 0 975 610" role="img" aria-label="Map of the leading party"></svg>
+        <div class="leg" id="leg"></div><div class="note" id="mapNote"></div>
+      </div>
+      <div class="card"><h2>How far has Trump’s party grown since 2016?</h2>
+        <div class="tools"><button data-p="0">As in 2016</button><button data-p="25">Closer to today</button></div>
+        <label class="note" for="pull" id="pullL"></label><input type="range" id="pull" min="0" max="75" step="5">
+        <div class="note">2016 was the last wide-open Republican race, so the map starts there. This moves the same share of every other 2016 Republican’s voters to America First. The 25% button is my estimate, not a measurement: it puts about half of Trump’s 2024 voters in America First.</div></div>
+    </div>
+    <div class="card" id="place"></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>All 50 states and D.C.</h2><div class="tw"><table id="tab"></table></div></div>
+  <div class="card about"><h2>How this works</h2><div id="about"></div></div>
+</div>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="six-party.js?v=20261222b"></script>
+</body>
+</html>

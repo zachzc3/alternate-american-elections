@@ -441,3 +441,13 @@ form .actions {
     max-height: 290px;
   }
 }
+/* nine menu links: tighter on laptops, and no scrollbar under the menu */
+nav {
+  scrollbar-width: none;
+}
+@media (min-width: 1000px) and (max-width: 1420px) {
+  nav {
+    gap: 1vw;
+    font-size: 12px;
+  }
+}

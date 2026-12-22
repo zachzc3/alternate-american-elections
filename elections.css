@@ -371,3 +371,13 @@ input[type="checkbox"] {
     display: none;
   }
 }
+/* nine menu links: tighter on laptops so they stay on one line */
+@media (min-width: 981px) and (max-width: 1420px) {
+  #siteNav a {
+    padding-inline: 5px;
+    font-size: 12.5px;
+  }
+  #siteNav {
+    column-gap: 4px;
+  }
+}
