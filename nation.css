@@ -350,3 +350,16 @@ summary {
 #why th {
   vertical-align: bottom;
 }
+#levels button {
+  flex: none;
+}
+#levels small {
+  margin: 0;
+}
+#level-panel button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#levels {
+  margin: 8px 0;
+}

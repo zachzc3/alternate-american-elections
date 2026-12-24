@@ -102,7 +102,8 @@ function regionEngine(data, adj, pop, area, spots) {
   }
   const size = (p, a, n) => n * Math.max(p / totalPop, (0.55 * a) / totalArea);
   // Start with every county alone, then keep joining the two neighbors that differ least.
-  function join({ Z, D }, n, balance) {
+  // Pass a parent map to stop regions from crossing its borders.
+  function join({ Z, D }, n, balance, parent) {
     const total = 2 * N,
       m = new Float64Array(total),
       p = new Float64Array(total),
@@ -158,7 +159,11 @@ function regionEngine(data, adj, pop, area, spots) {
         b,
       ]);
     }
-    for (let i = 0; i < N; i++) for (const j of adj[i]) if (i < j) offer(i, j);
+    if (parent)
+      near.forEach((set, i) =>
+        set.forEach((j) => parent[i] !== parent[j] && set.delete(j)),
+      );
+    for (let i = 0; i < N; i++) for (const j of near[i]) if (i < j) offer(i, j);
     let id = N;
     for (let left = N; left > n && heap.length; ) {
       const [, a, b] = pop1();
@@ -218,7 +223,7 @@ function regionEngine(data, adj, pop, area, spots) {
     return own.every((j) => seen.has(j));
   }
   // Then let border counties switch to the neighboring region they resemble more.
-  function settle(mixed, a, n, balance) {
+  function settle(mixed, a, n, balance, parent) {
     const { Z, D } = mixed,
       p = Array(n).fill(0),
       ar = Array(n).fill(0);
@@ -231,7 +236,11 @@ function regionEngine(data, adj, pop, area, spots) {
       let moved = 0;
       for (let i = 0; i < N; i++) {
         const from = a[i],
-          options = new Set(adj[i].map((j) => a[j]));
+          options = new Set(
+            adj[i]
+              .filter((j) => !parent || parent[i] === parent[j])
+              .map((j) => a[j]),
+          );
         options.delete(from);
         if (!options.size) continue;
         const cost = (k) =>
@@ -262,6 +271,17 @@ function regionEngine(data, adj, pop, area, spots) {
   function build(weights, n, balance) {
     const mixed = mix(weights);
     return settle(mixed, join(mixed, n, balance), n, balance);
+  }
+  // Divide an existing map into n smaller regions that never cross its borders.
+  function split(weights, n, balance, parent) {
+    const mixed = mix(weights);
+    return settle(
+      mixed,
+      join(mixed, n, balance, parent),
+      n,
+      balance,
+      parent,
+    );
   }
   // Compact shapes that ignore the data: the yardstick for the scorecard.
   function blobs(n) {
@@ -326,6 +346,6 @@ function regionEngine(data, adj, pop, area, spots) {
   });
   const everyone = Array.from({ length: N }, (_, i) => i);
   for (const t of traits) t.us = t.of(everyone);
-  return { build, blobs, score, compare, traits, linked };
+  return { build, split, blobs, score, compare, traits, linked };
 }
 if (typeof module !== "undefined") module.exports = { regionEngine, REGION_GROUPS };

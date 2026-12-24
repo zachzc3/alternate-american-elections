@@ -1,4 +1,4 @@
-"""Score The 18 regions and Nate Silver's 18 regions on data neither map was drawn from.
+"""Score The 18 regions, their 35 subregions, Nate Silver's 18 regions and today's states on data none of them was drawn from.
 Usage: python3 scripts/compare18.py <folder> <politics checkout>   (needs numpy, pandas and openpyxl)
 <folder> holds:
   sci.csv    Meta Social Connectedness Index, us_counties.csv, https://data.humdata.org/dataset/social-connectedness-index
@@ -7,7 +7,7 @@ Usage: python3 scripts/compare18.py <folder> <politics checkout>   (needs numpy,
   relx.xlsx  2020 U.S. Religion Census, 2020_USRC_Group_Detail.xlsx, https://www.usreligioncensus.org/node/1639
              (Grammich et al. 2022; the file itself may not be redistributed, so only scores are kept)
   cbp22co.txt  Census County Business Patterns 2022, https://www2.census.gov/programs-surveys/cbp/datasets/2022/cbp22co.zip
-Writes data/compare18.json. Run again after scripts/build_regions18.js.
+Writes data/compare18.json. Run again after scripts/build_regions18.js or scripts/build_regions35.js.
 """
 import collections, csv, json, sys
 import numpy as np, openpyxl, pandas as pd
@@ -54,7 +54,9 @@ def explained(X, a):      # the same measure as the page's scorecard
     ss = lambda q: (((X[q] - m(q)) ** 2).sum(1) * mass[q]).sum()
     return 1 - sum(ss(a == k) for k in np.unique(a)) / ss(every)
 out = {}
-for key in ('regions18', 'nate18'):
-    a = np.array(json.load(open(f'data/{key}.json'))['a'])
+maps = {key: json.load(open(f'data/{key}.json'))['a'] for key in ('regions18', 'nate18', 'regions35')}
+maps['states'] = np.unique([f[:2] for f in FIPS], return_inverse=True)[1]      # 50 states and DC
+for key, a in maps.items():
+    a = np.array(a)
     out[key] = {k: round(float(x), 4) for k, x in dict(religion=explained(religion, a), industry=explained(industry, a), friends=kept(friends, a), commute=kept(commute, a)).items()}
 json.dump(out, open('data/compare18.json', 'w')); print(out)

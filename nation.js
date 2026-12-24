@@ -65,13 +65,17 @@ const dataFields = [
   "Even out region sizes",
 ];
 const DATA_RECIPE = [60, 60, 45, 70, 70, 30];
-const NAMED_MAPS = ["regions18", "nate18"];
+const NAMED_MAPS = ["regions18", "nate18", "levels"];
 const isData = (style) => style === "data" || NAMED_MAPS.includes(style);
 const fieldsFor = (style) => (isData(style) ? dataFields : fields);
 const presets = {
   regions18: [
     ...DATA_RECIPE,
     "Eighteen named regions drawn from votes, ancestry, economy and migration. Names and capitals are ours.",
+  ],
+  levels: [
+    ...DATA_RECIPE,
+    "Click one of the 18 regions to split it into named subregions, 35 in all. The same recipe draws both levels.",
   ],
   nate18: [
     ...DATA_RECIPE,
@@ -204,7 +208,9 @@ const table = (h, r) =>
   "</table>";
 const dot = (c) => `<i class="dot" style="background:${c}"></i>`;
 const hue = (i) =>
-  i === DC
+  applied?.style === "levels" && atlases.levels
+    ? shade(i)
+    : i === DC
     ? "#8290a5"
     : `hsl(${(i * 137.508 + 178) % 360} 49% ${[61, 71, 55][i % 3]}%)`;
 const distance = (a, b) => d3.geoDistance(a, b) * 6371;
@@ -358,7 +364,9 @@ function generateData(style) {
   if (NAMED_MAPS.includes(style))
     return {
       a: atlases[style].a.slice(),
-      names: atlases[style].regions.map((r) => r.name),
+      names: atlases[style].regions
+        .slice(0, d3.max(atlases[style].a) + 1)
+        .map((r) => r.name),
     };
   const w = dataFields.map((_, i) => +$("w" + i).value / 50);
   if (!w.slice(0, 5).some(Boolean))
@@ -672,7 +680,7 @@ function refine(a, states, style, w, measure, goal, rand) {
     if (!moved) break;
   }
 }
-let originalNames, basePop, states, results, outline, selection;
+let originalNames, basePop, states, results, outline, frame, selection;
 const endpoint = "https://zachzc3.github.io/politics/data/h/";
 function seats(a) {
   const DC = district(a);
@@ -772,6 +780,7 @@ function selectState(i) {
       .join("") +
     "<small>Hispanic includes all races. Other categories exclude Hispanic residents.</small>";
   $("single").disabled = false;
+  levelPanel();
   selection.attr(
     "d",
     path(
@@ -922,6 +931,7 @@ function render() {
       ),
     ),
   );
+  levels();
   selectState(pick);
   rankings();
   drawLabels();
@@ -956,6 +966,141 @@ function rankings() {
 // ---- Data regions: labels, scorecard, region guide and county explainer ----
 const countyLabel = (c) => c.name + ", " + c.ab;
 const usesData = () => isData(applied?.style);
+// ---- Two-level map: each of the 18 regions can split into its subregions and merge back ----
+const twoLevel = () => applied?.style === "levels" && !!atlases.levels;
+// The region a state on the map belongs to, by name, or by its first county if it was renamed.
+function parentOf(k) {
+  const L = atlases.levels,
+    known = L.regions.find((r) => r.name === names[k]);
+  return known ? known.parent : L.a[owner.indexOf(k)];
+}
+const subregions = (p) =>
+  atlases.regions35.regions.flatMap((r, id) =>
+    r.parent === p ? [{ ...r, id }] : [],
+  );
+function shade(i) {
+  const p = parentOf(i),
+    kids = subregions(p),
+    at = kids.findIndex((r) => r.name === names[i]),
+    light = [61, 71, 55][p % 3];
+  // Subregions keep their region's hue in lighter and darker shades.
+  const step = kids.length < 2 || at < 0 ? 0 : [-9, 9, 20][at];
+  return `hsl(${(p * 137.508 + 178) % 360} 49% ${Math.min(80, light + step)}%)`;
+}
+const listNames = (kids) =>
+  kids
+    .map((r) => r.name)
+    .join(", ")
+    .replace(/, ([^,]*)$/, " and $1");
+// What a click can do here: split, merge, or say why not.
+function levelMove(k) {
+  const L = atlases.levels,
+    fine = atlases.regions35,
+    p = parentOf(k),
+    parent = L.regions[p],
+    kids = subregions(p);
+  if (kids.length === 1) return { parent, kids, kind: "whole" };
+  const ids = new Set(owner.filter((_, i) => L.a[i] === p)),
+    exact = owner.every((v, i) => ids.has(v) === (L.a[i] === p));
+  if (exact && ids.size === 1) return { p, parent, kids, ids, kind: "split" };
+  const intact =
+    exact &&
+    ids.size === kids.length &&
+    owner.every(
+      (v, i) => L.a[i] !== p || v === owner[fine.a.indexOf(fine.a[i])],
+    );
+  return { p, parent, kids, ids, kind: intact ? "merge" : "edited" };
+}
+function relabel(a, titles, focus) {
+  remember();
+  const used = [...new Set(a)].sort((x, y) => x - y);
+  load({
+    a: a.map((k) => used.indexOf(k)),
+    names: used.map((k) => titles[k]),
+    pick: used.indexOf(a[focus]),
+    style: "levels",
+    weights: applied.weights,
+    seed: applied.seed,
+    separateDC: false,
+  });
+}
+// Give a subregion name, unless someone already used it for another state.
+function freeName(name, titles) {
+  while (titles.includes(name)) name = "New " + name;
+  return name;
+}
+function splitRegion(k, focus = owner.indexOf(k)) {
+  const m = levelMove(k);
+  if (m.kind !== "split") return false;
+  const a = owner.slice(),
+    titles = names.slice();
+  titles[k] = "";
+  m.kids.forEach((r, j) => {
+    const id = j ? titles.length : k;
+    titles[id] = freeName(r.name, titles);
+    atlases.regions35.a.forEach((v, i) => v === r.id && (a[i] = id));
+  });
+  relabel(a, titles, focus);
+  return true;
+}
+function mergeRegion(k) {
+  const m = levelMove(k);
+  if (m.kind !== "merge") return;
+  const keep = Math.min(...m.ids),
+    titles = names.map((n, i) => (m.ids.has(i) ? "" : n));
+  titles[keep] = freeName(m.parent.name, titles);
+  relabel(
+    owner.map((v) => (m.ids.has(v) ? keep : v)),
+    titles,
+    owner.indexOf(k),
+  );
+}
+function showLevel(all) {
+  const from = all ? atlases.regions35 : atlases.levels,
+    focus = owner.indexOf(pick);
+  relabel(
+    from.a.slice(),
+    from.regions.map((r) => r.name),
+    focus,
+  );
+}
+function levels() {
+  const on = twoLevel();
+  $("levels").hidden = $("level-panel").hidden = !on;
+  frame
+    .attr("d", null)
+    .attr("stroke-width", svg.node().clientWidth < 600 ? 1.5 : 2.4);
+  outline.attr("stroke-width", on ? 0.8 : 1);
+  if (!on) return;
+  const parents = names.map((_, k) => parentOf(k)),
+    count = names.length;
+  $("level-18").classList.toggle("on", count === 18);
+  $("level-35").classList.toggle("on", count === 35);
+  // Heavy lines mark the 18 regions, thin ones their subregions.
+  frame.attr(
+    "d",
+    path(
+      topojson.mesh(
+        topo,
+        topo.objects.c,
+        (a, b) => a !== b && parents[owner[a.index]] !== parents[owner[b.index]],
+      ),
+    ),
+  );
+  levelPanel();
+}
+function levelPanel() {
+  if (!twoLevel()) return;
+  const m = levelMove(pick),
+    name = esc(m.parent.name),
+    kids = esc(listNames(m.kids));
+  $("level-panel").innerHTML = {
+    whole: `<p>${name} stays whole at both levels.</p>`,
+    split: `<p>Splits into ${kids}.</p><button data-split="${pick}">Split ${name}</button>`,
+    merge: `<p>Part of <b>${name}</b>, with ${esc(listNames(m.kids.filter((r) => r.name !== names[pick])))}.</p><button data-merge="${pick}">Merge back into ${name}</button>`,
+    edited: `<p>Part of <b>${name}</b>. Its borders were edited, so it can’t split or merge. Undo the edits, or start over with a button above the map.</p>`,
+  }[m.kind];
+}
 const signed = (m) =>
   Math.abs(m) < 0.05
     ? "Even"
@@ -968,6 +1113,11 @@ function show(t, v) {
 }
 function capitalOf(s) {
   const r =
+    atlases[applied?.style]?.regions.find(
+      (r) =>
+        r.name === names[s.id] &&
+        owner[rows.findIndex((c) => c.f === r.fips)] === s.id,
+    ) ||
     atlases[applied?.style]?.regions.find((r) => {
       const c = rows.find((c) => c.f === r.fips);
       return c && owner[c.i] === s.id;
@@ -1053,11 +1203,55 @@ function scorecard() {
     ]),
   );
 }
+// The full set of 35 subregions against today's states.
+function versusStates() {
+  $("versus-states").hidden = !twoLevel() || !tests?.regions35;
+  if ($("versus-states").hidden || $("versus-states-table").innerHTML) return;
+  const [fine, now, top] = [
+    [atlases.regions35.a, "regions35"],
+    [original, "states"],
+    [atlases.regions18.a, "regions18"],
+  ].map(([a, k]) => ({ ...engine.score(a), ...tests[k] }));
+  const head = (t) => [`<b>${t}</b>`, "", "", ""],
+    line = ([k, label]) => {
+      const lead = Math.abs(fine[k] - now[k]) < 0.005 ? 0 : fine[k] - now[k];
+      return [
+        label,
+        lead > 0 ? `<b>${pct(fine[k])}</b>` : pct(fine[k]),
+        lead < 0 ? `<b>${pct(now[k])}</b>` : pct(now[k]),
+        pct(top[k]),
+      ];
+    };
+  $("versus-states-table").innerHTML = table(
+    ["", "35 subregions", "50 states + DC", "The 18 regions"],
+    [
+      head("Tests our map wasn’t drawn from"),
+      ...[
+        ["religion", "Religion"],
+        ["industry", "Industry mix"],
+        ["friends", "Facebook friendships kept inside"],
+        ["commute", "Commutes kept inside"],
+      ].map(line),
+      head("Data our map was drawn from"),
+      ...[
+        ["politics", "Politics"],
+        ["ancestry", "Ancestry, race and language"],
+        ["economy", "Economy, age and density"],
+        ["moves", "Moves kept inside"],
+      ].map(line),
+    ],
+  );
+}
 // The 18 regions against Nate Silver's, on both the data ours was drawn from and data neither used.
 function versus() {
-  const [a, b] = NAMED_MAPS.map((k) => atlases[k]);
+  versusStates();
+  const { regions18: a, nate18: b } = atlases;
   $("versus").hidden =
-    !engine || !a || !b || !tests || !NAMED_MAPS.includes(applied?.style);
+    !engine ||
+    !a ||
+    !b ||
+    !tests ||
+    !["regions18", "nate18"].includes(applied?.style);
   if ($("versus").hidden || $("versus-table").innerHTML) return;
   const ours = { ...engine.score(a.a), ...tests.regions18 },
     his = { ...engine.score(b.a), ...tests.nate18 };
@@ -1500,6 +1694,9 @@ function bind() {
     if (!b) return;
     const d = b.dataset;
     if (d.pick) selectState(+d.pick);
+    if (d.split) splitRegion(+d.split);
+    if (d.merge) mergeRegion(+d.merge);
+    if (d.level) showLevel(d.level === "35");
     if (d.y) replay(+d.y);
     if (d.n) {
       if ($("count").disabled) {
@@ -1532,6 +1729,11 @@ function bind() {
         fmt(r.pop) +
         " residents · " +
         names[owner[r.i]];
+      if (mode === "inspect" && twoLevel()) {
+        const m = levelMove(owner[r.i]);
+        if (m.kind === "split")
+          $("hover").textContent += " · click to split into " + listNames(m.kids);
+      }
       if (mode === "paint" && e.buttons === 1) paint(r.i);
     })
     .on("pointerdown", (e, c) => {
@@ -1539,8 +1741,9 @@ function bind() {
     })
     .on("click", (e, c) => {
       if (mode !== "inspect") return;
-      selectState(owner[c.index]);
       why = c.index;
+      if (twoLevel() && splitRegion(owner[c.index], c.index)) return;
+      selectState(owner[c.index]);
       explain();
     })
     .on("contextmenu", (e, c) => {
@@ -1691,7 +1894,7 @@ async function loadData() {
   try {
     const [data, ...extra] = await Promise.all([
       d3.json("data/regions.json"),
-      ...[...NAMED_MAPS, "compare18"].map((k) =>
+      ...["regions18", "nate18", "regions35", "compare18"].map((k) =>
         d3.json("data/" + k + ".json").catch(() => null),
       ),
     ]);
@@ -1710,8 +1913,20 @@ async function loadData() {
       }),
     );
     engine.city = data.city;
-    NAMED_MAPS.forEach((k, i) => (atlases[k] = extra[i]));
-    tests = extra[2];
+    const [regions18, nate18, regions35, compare18] = extra;
+    atlases = { regions18, nate18, regions35 };
+    // Starts as the 18. The subregions come along for their capitals and descriptions.
+    if (regions18 && regions35)
+      atlases.levels = {
+        a: regions18.a,
+        regions: [
+          ...regions18.regions.map((r, parent) => ({ ...r, parent })),
+          ...regions35.regions.filter(
+            (r) => r.name !== regions18.regions[r.parent].name,
+          ),
+        ],
+      };
+    tests = compare18;
     if (owner.length) render();
   } catch (e) {
     console.error(e);
@@ -1819,6 +2034,7 @@ async function init() {
       .attr("pointer-events", "none")
       .attr("vector-effect", "non-scaling-stroke");
   outline = border().attr("stroke", "#253e59").attr("stroke-width", 1);
+  frame = border().attr("stroke", "#253e59").attr("stroke-width", 2.4);
   selection = border().attr("stroke", "#10243a").attr("stroke-width", 2.8);
   $("year").innerHTML = "<option>2024</option><option>2020</option>";
   const requested = new URLSearchParams(location.search).get("preset");
