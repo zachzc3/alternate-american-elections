@@ -75,7 +75,7 @@ const presets = {
   ],
   levels: [
     ...DATA_RECIPE,
-    "Click one of the 18 regions to split it into named subregions, 35 in all. The same recipe draws both levels.",
+    "Click one of the 18 regions to split it into named subregions, 34 in all. The same recipe draws both levels.",
   ],
   nate18: [
     ...DATA_RECIPE,
@@ -975,7 +975,7 @@ function parentOf(k) {
   return known ? known.parent : L.a[owner.indexOf(k)];
 }
 const subregions = (p) =>
-  atlases.regions35.regions.flatMap((r, id) =>
+  atlases.regions34.regions.flatMap((r, id) =>
     r.parent === p ? [{ ...r, id }] : [],
   );
 function shade(i) {
@@ -995,7 +995,7 @@ const listNames = (kids) =>
 // What a click can do here: split, merge, or say why not.
 function levelMove(k) {
   const L = atlases.levels,
-    fine = atlases.regions35,
+    fine = atlases.regions34,
     p = parentOf(k),
     parent = L.regions[p],
     kids = subregions(p);
@@ -1038,7 +1038,7 @@ function splitRegion(k, focus = owner.indexOf(k)) {
   m.kids.forEach((r, j) => {
     const id = j ? titles.length : k;
     titles[id] = freeName(r.name, titles);
-    atlases.regions35.a.forEach((v, i) => v === r.id && (a[i] = id));
+    atlases.regions34.a.forEach((v, i) => v === r.id && (a[i] = id));
   });
   relabel(a, titles, focus);
   return true;
@@ -1056,7 +1056,7 @@ function mergeRegion(k) {
   );
 }
 function showLevel(all) {
-  const from = all ? atlases.regions35 : atlases.levels,
+  const from = all ? atlases.regions34 : atlases.levels,
     focus = owner.indexOf(pick);
   relabel(
     from.a.slice(),
@@ -1075,7 +1075,7 @@ function levels() {
   const parents = names.map((_, k) => parentOf(k)),
     count = names.length;
   $("level-18").classList.toggle("on", count === 18);
-  $("level-35").classList.toggle("on", count === 35);
+  $("level-34").classList.toggle("on", count === 34);
   // Heavy lines mark the 18 regions, thin ones their subregions.
   frame.attr(
     "d",
@@ -1203,12 +1203,12 @@ function scorecard() {
     ]),
   );
 }
-// The full set of 35 subregions against today's states.
+// The full set of 34 subregions against today's states.
 function versusStates() {
-  $("versus-states").hidden = !twoLevel() || !tests?.regions35;
+  $("versus-states").hidden = !twoLevel() || !tests?.regions34;
   if ($("versus-states").hidden || $("versus-states-table").innerHTML) return;
   const [fine, now, top] = [
-    [atlases.regions35.a, "regions35"],
+    [atlases.regions34.a, "regions34"],
     [original, "states"],
     [atlases.regions18.a, "regions18"],
   ].map(([a, k]) => ({ ...engine.score(a), ...tests[k] }));
@@ -1223,7 +1223,7 @@ function versusStates() {
       ];
     };
   $("versus-states-table").innerHTML = table(
-    ["", "35 subregions", "50 states + DC", "The 18 regions"],
+    ["", "34 subregions", "50 states + DC", "The 18 regions"],
     [
       head("Tests our map wasn’t drawn from"),
       ...[
@@ -1696,7 +1696,7 @@ function bind() {
     if (d.pick) selectState(+d.pick);
     if (d.split) splitRegion(+d.split);
     if (d.merge) mergeRegion(+d.merge);
-    if (d.level) showLevel(d.level === "35");
+    if (d.level) showLevel(d.level === "34");
     if (d.y) replay(+d.y);
     if (d.n) {
       if ($("count").disabled) {
@@ -1894,7 +1894,7 @@ async function loadData() {
   try {
     const [data, ...extra] = await Promise.all([
       d3.json("data/regions.json"),
-      ...["regions18", "nate18", "regions35", "compare18"].map((k) =>
+      ...["regions18", "nate18", "regions34", "compare18"].map((k) =>
         d3.json("data/" + k + ".json").catch(() => null),
       ),
     ]);
@@ -1913,15 +1913,15 @@ async function loadData() {
       }),
     );
     engine.city = data.city;
-    const [regions18, nate18, regions35, compare18] = extra;
-    atlases = { regions18, nate18, regions35 };
+    const [regions18, nate18, regions34, compare18] = extra;
+    atlases = { regions18, nate18, regions34 };
     // Starts as the 18. The subregions come along for their capitals and descriptions.
-    if (regions18 && regions35)
+    if (regions18 && regions34)
       atlases.levels = {
         a: regions18.a,
         regions: [
           ...regions18.regions.map((r, parent) => ({ ...r, parent })),
-          ...regions35.regions.filter(
+          ...regions34.regions.filter(
             (r) => r.name !== regions18.regions[r.parent].name,
           ),
         ],

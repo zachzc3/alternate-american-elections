@@ -10,7 +10,7 @@
     />
     <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-    <link rel="stylesheet" href="nation.css?v=levels" />
+    <link rel="stylesheet" href="nation.css?v=sanjose" />
   </head>
   <body>
     <header>
@@ -39,7 +39,7 @@
             >Starting point<select id="preset">
               <optgroup label="Data regions">
                 <option value="regions18">The 18 regions</option>
-                <option value="levels">Two-level map · 18 into 35</option>
+                <option value="levels">Two-level map · 18 into 34</option>
                 <option value="nate18">Nate Silver’s 18 regions</option>
                 <option value="data">Build from data</option>
               </optgroup>
@@ -115,7 +115,7 @@
             <div id="totals"></div>
             <div id="levels" class="row" hidden>
               <button id="level-18" data-level="18">18 regions</button
-              ><button id="level-35" data-level="35">All 35 subregions</button>
+              ><button id="level-34" data-level="34">All 34 subregions</button>
               <small>Click a region to split it.</small>
             </div>
             <div id="frame">
@@ -146,16 +146,16 @@
             <div id="guide"></div>
           </section>
           <section id="versus-states" hidden>
-            <h2>Can 35 regions do the job of 50 states?</h2>
+            <h2>Can 34 regions do the job of 50 states?</h2>
             <div id="versus-states-table"></div>
             <p>
               Higher is better, and bold marks a lead of at least half a point
-              between the 35 and today’s states. Religion, industry, politics,
+              between the 34 and today’s states. Religion, industry, politics,
               ancestry and economy show how much of the difference between
               counties falls between regions. The other rows show the share of
               ties between counties that stay inside a region. A map with more
               regions usually does better on the first kind and worse on the
-              second, so the 35 start behind on one and ahead on the other. Our
+              second, so the 34 start behind on one and ahead on the other. Our
               map was built on the lower set, so the upper four are the fairer
               test.
             </p>
@@ -358,12 +358,14 @@
             sprawling. Each county is blended with its
             neighbors, and large counties count for more, by the square root of
             their population. The same settings always give the same map. The 18
-            regions are the default recipe with names and capitals chosen by
-            hand. We ranked a few hundred recipes on the page’s own data, dropped
+            regions are the default recipe with one hand edit, and names and
+            capitals chosen by hand. The recipe put San Jose with Los Angeles,
+            so eight counties from San Mateo to Merced were moved to join San
+            Francisco. We ranked a few hundred recipes on the page’s own data, dropped
             those with sprawling regions, and chose one near the top by eye,
             before any comparison with other maps. The two-level map runs the
-            same recipe again inside each of the 18, stopping at 35. Alaska,
-            Peninsular Florida and New England stay whole. Religion is left out because it is only available by state and
+            same recipe again inside each of the 18, stopping at 34. Alaska,
+            Southern California, Peninsular Florida and New England stay whole. Religion is left out because it is only available by state and
             metro area. Older Alaska margins shift each borough’s 2024 estimate
             by the statewide change. The other county figures are American
             Community Survey 2020–2024 estimates from
@@ -426,6 +428,6 @@
     <script src="island-counties.js"></script>
     <script src="proposed.js"></script>
     <script src="regions.js?v=3"></script>
-    <script src="nation.js?v=levels"></script>
+    <script src="nation.js?v=sanjose"></script>
   </body>
 </html>

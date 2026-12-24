@@ -1,10 +1,8 @@
-// Divide "The 18 regions" into 35: the same recipe, never crossing an existing border, with names and capitals picked by hand.
-// Serve the repository root on port 8652, then run: node scripts/build_regions35.js
-// Run scripts/build_regions18.js first. Needs Playwright and Chromium. Writes data/regions35.json.
+// Divide "The 18 regions" into 34: the same recipe, never crossing an existing border, with names and capitals picked by hand.
+// Serve the repository root on port 8652, then run: node scripts/build_regions34.js
+// Run scripts/build_regions18.js first. Needs Playwright and Chromium. Writes data/regions34.json.
 // Each entry: capital county FIPS (its subregion takes the entry), name, capital, description. Regions not listed stay whole.
 const NAMED = [
-  ["06037", "Southland", "Los Angeles", "Los Angeles, San Diego and Las Vegas, with the Central Valley from Fresno south."],
-  ["06085", "Silicon Valley", "San Jose", "San Jose and the Peninsula, with Stockton, Modesto and Santa Cruz."],
   ["37119", "Carolina Core", "Charlotte", "All of South Carolina and most of North Carolina."],
   ["51760", "Tidewater", "Richmond", "Richmond, Norfolk and Virginia Beach, with a corner of North Carolina."],
   ["47093", "Southern Highlands", "Knoxville", "East Tennessee, eastern Kentucky, southwest Virginia and most of West Virginia."],
@@ -30,8 +28,8 @@ const NAMED = [
   ["39035", "Steel Valley", "Cleveland", "Cleveland, Columbus and Pittsburgh."],
   ["01073", "Magnolia", "Birmingham", "Alabama, most of Mississippi, and Tennessee from Memphis to Chattanooga."],
   ["13121", "Peach State", "Atlanta", "Nearly all of Georgia, with Tallahassee."],
-  ["06075", "Northern California", "San Francisco", "San Francisco, Oakland and Sacramento, with Reno."],
-  ["53033", "Cascadia", "Seattle", "Seattle, Portland and the far north of California."],
+  ["06075", "Northern California", "San Francisco", "San Francisco, Oakland, San Jose and Sacramento, with Stockton and Modesto."],
+  ["53033", "Cascadia", "Seattle", "Seattle, Portland and Reno, with the northern edge of California."],
   ["15003", "Hawaii", "Honolulu", "On its own at this level. Nearly half of residents are Asian or Pacific Islander."],
   ["42043", "Susquehanna", "Harrisburg", "Upstate New York, eastern and central Pennsylvania outside Philadelphia, Delaware and the Eastern Shore."],
   ["11001", "Chesapeake", "Washington", "Washington, Baltimore and Northern Virginia."],
@@ -44,14 +42,14 @@ const fs = require("fs"),
     page = await browser.newPage({ ignoreHTTPSErrors: true });
   await page.goto("http://localhost:8652/nation.html?preset=data");
   await page.waitForFunction("engine && owner.length");
-  const map = await page.evaluate((a) => ({ a: engine.split(DATA_RECIPE.slice(0, 5).map((v) => v / 50), 35, DATA_RECIPE[5] / 100, a), fips: rows.map((c) => c.f) }), top.a);
+  const map = await page.evaluate((a) => ({ a: engine.split(DATA_RECIPE.slice(0, 5).map((v) => v / 50), 34, DATA_RECIPE[5] / 100, a), fips: rows.map((c) => c.f) }), top.a);
   await browser.close();
   const at = (f) => map.fips.indexOf(f),
     regions = NAMED.map(([fips, name, capital, about]) => ({ name, capital, fips, about, parent: top.a[at(fips)] })),
     whole = top.regions.map((r, parent) => ({ ...r, parent })).filter((r) => new Set(map.a.filter((_, i) => top.a[i] === r.parent)).size === 1);
   const list = [...regions, ...whole].sort((p, q) => p.parent - q.parent),
     slot = list.map((r) => map.a[at(r.fips)]);
-  if (list.length !== 35 || new Set(slot).size !== 35) throw Error("Each subregion needs exactly one entry: " + slot);
-  fs.writeFileSync("data/regions35.json", JSON.stringify({ a: map.a.map((k) => slot.indexOf(k)), regions: list }));
-  console.log("35 regions, whole:", whole.map((r) => r.name).join(", "));
+  if (list.length !== 34 || new Set(slot).size !== 34) throw Error("Each subregion needs exactly one entry: " + slot);
+  fs.writeFileSync("data/regions34.json", JSON.stringify({ a: map.a.map((k) => slot.indexOf(k)), regions: list }));
+  console.log("34 regions, whole:", whole.map((r) => r.name).join(", "));
 })();
