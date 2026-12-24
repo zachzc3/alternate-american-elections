@@ -16,11 +16,11 @@
 html,body{margin:0;height:100%}
 body{
   background:var(--bg); color:var(--ink);
-  font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font:15px/1.5 system-ui,-apple-system,sans-serif;
   display:flex; flex-direction:column;
 }
-h1,h2,h3{font-family:"Fraunces",Georgia,serif; margin:0}
-.mono{font-family:"IBM Plex Mono",ui-monospace,monospace; font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Georgia,serif; margin:0}
+.mono{font-family:ui-monospace,monospace; font-variant-numeric:tabular-nums}
 button{font:inherit; color:inherit}
 
 header{
@@ -41,7 +41,7 @@ main{flex:1; display:grid; grid-template-columns:280px 1fr 280px; gap:0; min-hei
 .center{padding:16px clamp(10px,2vw,24px); overflow-y:auto; min-width:0}
 
 .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px}
-.card h3{font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:10px; font-family:"IBM Plex Sans"; font-weight:700}
+.card h3{font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:10px; font-weight:700}
 
 .party-row{display:flex; align-items:center; gap:8px; margin-bottom:8px}
 .swatch{width:22px; height:22px; border-radius:6px; flex:none; border:1px solid rgba(0,0,0,.15); cursor:pointer; padding:0}
@@ -49,7 +49,7 @@ main{flex:1; display:grid; grid-template-columns:280px 1fr 280px; gap:0; min-hei
   flex:1; min-width:0; background:var(--panel-2); border:1px solid var(--line); color:var(--ink);
   border-radius:7px; padding:7px 9px; font:inherit; font-size:.85rem;
 }
-.party-row .abbr{width:44px; flex:none; text-align:center; font-weight:700; font-size:.8rem}
+.party-row input[type=text].abbr{flex:0 0 44px; width:44px; padding-inline:4px; text-align:center; font-weight:700; font-size:.8rem}
 .icon-btn{background:none; border:1px solid transparent; border-radius:6px; width:26px; height:26px; cursor:pointer; color:var(--muted-2); flex:none}
 .icon-btn:hover{color:var(--bad); border-color:var(--line)}
 .add-party-btn{width:100%; padding:8px; border:1px dashed var(--line); background:none; border-radius:8px; color:var(--muted); cursor:pointer; font-weight:600; font-size:.85rem}
@@ -76,41 +76,21 @@ svg.usmap path{
 }
 svg.usmap path:hover{filter:brightness(1.2)}
 svg.usmap path.excluded{fill:none; stroke:var(--muted-2); stroke-dasharray:3 2; opacity:.5}
-svg.usmap path[data-strength="likely"]{filter:brightness(0.92)}
-svg.usmap path[data-strength="lean"]{filter:brightness(0.8) saturate(.8)}
-svg.usmap path[data-strength="tilt"]{filter:brightness(0.65) saturate(.6)}
 svg.usmap path.selected{stroke:#fff; stroke-width:2.5}
 svg.usmap circle.district-inset{cursor:pointer; stroke:#0d1117; stroke-width:1}
 
 .map-labels{pointer-events:none}
-.ev-label{
-  font-family:"Helvetica Neue","IBM Plex Sans",system-ui,sans-serif; font-weight:700; font-size:28px;
-  fill:var(--ink); text-anchor:middle; dominant-baseline:central; letter-spacing:0;
+.usmap .ev-label{
+  font-family:"Helvetica Neue",system-ui,sans-serif; font-weight:700; font-size:28px;
+  fill:var(--ink); text-anchor:middle; letter-spacing:0;
 }
-.district-inset-label{font-size:25px}
-path.leader-line{fill:none !important; stroke:var(--ink); stroke-width:1.6; stroke-linecap:round; pointer-events:none}
-.callout-label{text-anchor:start; font-size:22px}
+.usmap .district-inset-label{font-size:22px}
+svg.usmap path.leader-line{fill:none !important; stroke:var(--ink); stroke-width:1.6; stroke-linecap:round; pointer-events:none}
+.usmap .callout-label{text-anchor:start; font-size:22px}
 
 .view-toggle{display:flex; gap:4px; background:var(--panel-2); padding:4px; border-radius:9px; border:1px solid var(--line); width:fit-content; margin:0 auto 14px}
 .view-toggle-btn{padding:6px 16px; border:0; background:none; border-radius:6px; cursor:pointer; font-weight:600; color:var(--muted); font-size:.85rem}
 .view-toggle-btn.active{background:var(--accent); color:var(--accent-ink)}
-
-/* ---------- Wikipedia-style infobox ---------- */
-.infobox{max-width:420px; margin:0 auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden}
-.infobox-title{background:var(--panel-2); padding:10px 12px; font-weight:700; font-size:.95rem; text-align:center; font-family:"Fraunces",Georgia,serif; border-bottom:1px solid var(--line)}
-.infobox-date{text-align:center; font-size:.78rem; color:var(--muted); padding:6px 12px; border-bottom:1px solid var(--line)}
-.infobox-meta{text-align:center; font-size:.78rem; color:var(--muted); padding:6px 12px; border-bottom:1px solid var(--line); line-height:1.6}
-.infobox-badges{display:flex; justify-content:center; gap:10px; padding:12px}
-.infobox-badge{width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:.95rem}
-.infobox-table{width:100%; border-collapse:collapse; font-size:.8rem}
-.infobox-table th{text-align:left; color:var(--muted); font-weight:600; padding:6px 8px; border-top:1px solid var(--line); white-space:nowrap; vertical-align:top; width:1%}
-.infobox-table td{text-align:center; padding:6px 8px; border-top:1px solid var(--line); font-weight:600}
-.infobox-footer{margin-top:2px}
-.infobox-footer th{text-align:center; width:50%}
-.infobox-map{padding:10px 14px}
-.infobox-map svg{width:100%; height:auto; display:block}
-.infobox-legend{display:flex; justify-content:center; gap:14px; margin-top:8px; font-size:.75rem; color:var(--muted)}
-.infobox-legend .dot{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px}
 
 /* ---------- Electoral vote slider editor ---------- */
 .ev-editor{max-width:640px; margin:0 auto}
@@ -129,7 +109,7 @@ path.leader-line{fill:none !important; stroke:var(--ink); stroke-width:1.6; stro
 
 /* ---------- state detail panel ---------- */
 .detail-hd{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
-.detail-hd h3{color:var(--ink); text-transform:none; font-size:1.05rem; font-family:"Fraunces"}
+.detail-hd h3{color:var(--ink); text-transform:none; font-size:1.05rem; font-family:Georgia,serif}
 .close-x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:2px 6px;border-radius:6px}
 .close-x:hover{background:var(--panel-2)}
 .field-label{font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:12px 0 5px; font-weight:700}
@@ -247,7 +227,7 @@ svg.usmap path, svg.usmap circle, .house-cell, .seat, .tool-btn, .split-chip{tou
   header .tag{display:none}
   .act-btn{padding:6px 10px; font-size:.8rem}
   .tab-btn{padding:8px 12px}
-  .ev-label{font-size:30px}
+  .usmap .ev-label:not(.callout-label){font-size:30px}
   .house-grid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
   .senate-grid{grid-template-columns:repeat(auto-fill,minmax(30px,1fr))}
   .seat{min-height:30px}
