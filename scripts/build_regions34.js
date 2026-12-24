@@ -14,8 +14,8 @@ const NAMED = [
   ["27053", "North Star", "Minneapolis", "Nearly all of Minnesota, with Fargo and northwest Wisconsin."],
   ["49035", "Deseret", "Salt Lake City", "Utah with southern Idaho and much of Wyoming."],
   ["16001", "Northern Rockies", "Boise", "Boise, Spokane and most of Montana."],
-  ["42101", "Philadelphia Corridor", "Philadelphia", "Philadelphia, most of New Jersey, Staten Island, New York’s northern suburbs and the Connecticut coast."],
-  ["36061", "New York City", "New York", "Every borough but Staten Island, with Long Island and New Jersey’s Hudson and Bergen counties."],
+  ["42101", "Philadelphia Corridor", "Philadelphia", "Philadelphia, most of New Jersey, New York’s northern suburbs and the Connecticut coast."],
+  ["36061", "New York City", "New York", "All five boroughs and Long Island, with New Jersey’s Hudson and Bergen counties."],
   ["29510", "Gateway", "St. Louis", "St. Louis, Kansas City and Springfield, with much of downstate Illinois."],
   ["18097", "Hoosierland", "Indianapolis", "Most of Indiana, with east-central Illinois."],
   ["48141", "Borderlands", "El Paso", "The Rio Grande from El Paso to Brownsville, with Corpus Christi, Lubbock and the Panhandle."],
@@ -34,6 +34,8 @@ const NAMED = [
   ["42043", "Susquehanna", "Harrisburg", "Upstate New York, eastern and central Pennsylvania outside Philadelphia, Delaware and the Eastern Shore."],
   ["11001", "Chesapeake", "Washington", "Washington, Baltimore and Northern Virginia."],
 ];
+// The one hand edit at this level. The recipe puts Staten Island with New Jersey and Philadelphia; it belongs with New York City.
+const MOVES = [["36061", ["36085"]]];
 const fs = require("fs"),
   { chromium } = require("playwright");
 (async () => {
@@ -44,8 +46,9 @@ const fs = require("fs"),
   await page.waitForFunction("engine && owner.length");
   const map = await page.evaluate((a) => ({ a: engine.split(DATA_RECIPE.slice(0, 5).map((v) => v / 50), 34, DATA_RECIPE[5] / 100, a), fips: rows.map((c) => c.f) }), top.a);
   await browser.close();
-  const at = (f) => map.fips.indexOf(f),
-    regions = NAMED.map(([fips, name, capital, about]) => ({ name, capital, fips, about, parent: top.a[at(fips)] })),
+  const at = (f) => map.fips.indexOf(f);
+  for (const [home, counties] of MOVES) for (const f of counties) map.a[at(f)] = map.a[at(home)];
+  const regions = NAMED.map(([fips, name, capital, about]) => ({ name, capital, fips, about, parent: top.a[at(fips)] })),
     whole = top.regions.map((r, parent) => ({ ...r, parent })).filter((r) => new Set(map.a.filter((_, i) => top.a[i] === r.parent)).size === 1);
   const list = [...regions, ...whole].sort((p, q) => p.parent - q.parent),
     slot = list.map((r) => map.a[at(r.fips)]);
