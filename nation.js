@@ -56,7 +56,25 @@ const fields = [
   "River barriers",
   "Keep original borders",
 ];
+const dataFields = [
+  "Politics · votes 1976–2024",
+  "Ancestry, race and language",
+  "Economy, age and density",
+  "Migration · who moves where",
+  "Even out region sizes",
+];
+const DATA_RECIPE = [40, 60, 25, 70, 50];
+const isData = (style) => style === "data" || style === "regions18";
+const fieldsFor = (style) => (isData(style) ? dataFields : fields);
 const presets = {
+  regions18: [
+    ...DATA_RECIPE,
+    "Eighteen named regions drawn from votes, ancestry, economy and migration. Names and capitals are ours.",
+  ],
+  data: [
+    ...DATA_RECIPE,
+    "Join neighboring counties that are most alike. Move a slider to change what counts.",
+  ],
   capital: [
     0,
     0,
@@ -149,7 +167,11 @@ let rows,
   future = [],
   drawing = false,
   archive = [],
-  request = 0;
+  request = 0,
+  engine,
+  atlas18,
+  why = -1,
+  zoomLevel = 1;
 const svg = d3.select("svg"),
   root = svg.select("g"),
   path = d3.geoPath(d3.geoAlbersUsa().scale(1280).translate([488, 305]));
@@ -157,7 +179,13 @@ const zoom = d3
   .zoom()
   .scaleExtent([1, 14])
   .filter((e) => e.type === "wheel" || (mode === "inspect" && !e.button))
-  .on("zoom", (e) => root.attr("transform", e.transform));
+  .on("zoom", (e) => {
+    root.attr("transform", e.transform);
+    if (zoomLevel !== e.transform.k) {
+      zoomLevel = e.transform.k;
+      drawLabels();
+    }
+  });
 const pair = (a, b) => `<div class="pair"><span>${a}</span><b>${b}</b></div>`;
 const table = (h, r) =>
   "<table><tr>" +
@@ -304,7 +332,41 @@ function divide(pool, count, a, titles, measure, rand, w) {
   );
 }
 
+// Name each region for its biggest city, or its biggest county where none is listed.
+function hub(members) {
+  const city = d3.greatest(
+    members.filter((i) => engine.city[i]),
+    (i) => engine.city[i][1],
+  );
+  const i = city ?? d3.greatest(members, (j) => rows[j].pop);
+  return {
+    i,
+    name:
+      city === undefined
+        ? rows[i].name.replace(/ (County|Parish|Borough|Municipality)$/, "")
+        : engine.city[i][0],
+  };
+}
+function generateData(style) {
+  if (style === "regions18")
+    return { a: atlas18.a.slice(), names: atlas18.regions.map((r) => r.name) };
+  const w = dataFields.map((_, i) => +$("w" + i).value / 50);
+  if (!w.slice(0, 4).some(Boolean))
+    throw Error("Raise at least one of the four data sliders.");
+  const n = Math.min(435, Math.max(5, Math.round(+$("count").value) || 18));
+  const a = engine.build(w.slice(0, 4), n, w[4] / 2),
+    titles = [];
+  for (const members of d3.group(d3.range(a.length), (i) => a[i])) {
+    const h = hub(members[1]);
+    let label = h.name;
+    if (titles.includes(label)) label += " · " + rows[h.i].ab;
+    if (titles.includes(label)) label += " " + members[0];
+    titles[members[0]] = label;
+  }
+  return { a, names: titles };
+}
 function generate() {
+  if (isData($("preset").value)) return generateData($("preset").value);
   if ($("preset").value !== "most-compact") return generateOnce(0);
   // Compare several independent connected starts using the displayed metric.
   const attempts = +$("count").value > 100 ? 2 : 4;
@@ -852,6 +914,10 @@ function render() {
   );
   selectState(pick);
   rankings();
+  drawLabels();
+  scorecard();
+  guide();
+  explain();
   $("undo").disabled = !past.length;
   $("redo").disabled = !future.length;
   $("year").value = year;
@@ -876,10 +942,241 @@ function rankings() {
     )
     .join("");
 }
+// ---- Data regions: labels, scorecard, region guide and county explainer ----
+const countyLabel = (c) => c.name + ", " + c.ab;
+const usesData = () => isData(applied?.style);
+const signed = (m) =>
+  Math.abs(m) < 0.05
+    ? "Even"
+    : (m > 0 ? "R+" : "D+") + Math.abs(m).toFixed(1);
+function show(t, v) {
+  if (t.group === "politics") return signed(v);
+  if (t.unit === "usd") return "$" + fmt(Math.round(v / 1000)) + "k";
+  if (t.unit === "den") return fmt(v);
+  return v.toFixed(1) + "%";
+}
+function capitalOf(s) {
+  const r =
+    applied?.style === "regions18" &&
+    atlas18?.regions.find((r) => {
+      const c = rows.find((c) => c.f === r.fips);
+      return c && owner[c.i] === s.id;
+    });
+  if (r) return { i: rows.find((c) => c.f === r.fips).i, name: r.capital };
+  return hub(s.members.map((c) => c.i));
+}
+function drawLabels() {
+  if (!root) return;
+  root.select("#labels").remove();
+  if (!engine || !states || !usesData() || states.length > 60) return;
+  const g = root
+      .append("g")
+      .attr("id", "labels")
+      .attr("pointer-events", "none"),
+    // Keep names readable on narrow screens, where the map is drawn smaller.
+    k =
+      zoomLevel /
+      Math.max(1, (0.62 * 975) / (svg.node().clientWidth || 975)),
+    boxes = [];
+  for (const s of states.slice().sort((a, b) => b.pop - a.pop)) {
+    const at = path.centroid(features[capitalOf(s).i]);
+    if (!at || Number.isNaN(at[0])) continue;
+    const half = (names[s.id].length * 3.3 + 4) / k,
+      fit = (x) => Math.max(half, Math.min(975 - half, x));
+    // Try below the star, above it, then either side. Skip a name that would cover another.
+    const spot = [
+      [fit(at[0]), at[1] + 13 / k],
+      [fit(at[0]), at[1] - 8 / k],
+      [fit(at[0] - half - 6 / k), at[1] + 4 / k],
+      [fit(at[0] + half + 6 / k), at[1] + 4 / k],
+      [fit(at[0]), at[1] + 24 / k],
+      [fit(at[0]), at[1] - 19 / k],
+    ].find(
+      ([x, y]) =>
+        !boxes.some(
+          (b) => Math.abs(b[0] - x) < b[2] + half && Math.abs(b[1] - y) < 11 / k,
+        ),
+    );
+    g.append("text")
+      .attr("class", "star")
+      .attr("x", at[0])
+      .attr("y", at[1] + 4 / k)
+      .attr("font-size", 12 / k)
+      .attr("stroke-width", 2.5 / k)
+      .text("★");
+    if (!spot) continue;
+    const [x, y] = spot;
+    boxes.push([x, y, half]);
+    g.append("text")
+      .attr("x", x)
+      .attr("y", y)
+      .attr("font-size", 11 / k)
+      .attr("stroke-width", 3 / k)
+      .text(names[s.id]);
+  }
+}
+const yardstick = {};
+function scorecard() {
+  $("explains").hidden = !engine;
+  if (!engine) return;
+  const n = states.length;
+  yardstick.now ??= engine.score(original);
+  yardstick[n] ??= engine.score(
+    engine.blobs(
+      rows.map((c) => {
+        const [x, y] = c.center.map((v) => (v * Math.PI) / 180);
+        return [
+          Math.cos(y) * Math.cos(x),
+          Math.cos(y) * Math.sin(x),
+          Math.sin(y),
+        ];
+      }),
+      n,
+    ),
+  );
+  const here = engine.score(owner);
+  $("explains-table").innerHTML = table(
+    [
+      "",
+      `This map (${n})`,
+      `Compact shapes (${n})`,
+      `Current states + DC (${originalNames.length})`,
+    ],
+    [
+      ["politics", "Politics"],
+      ["ancestry", "Ancestry, race and language"],
+      ["economy", "Economy, age and density"],
+      ["moves", "Moves that stay inside a region"],
+    ].map(([k, label]) => [
+      label,
+      ...[here, yardstick[n], yardstick.now].map((s) => pct(s[k])),
+    ]),
+  );
+}
+// The traits that set a group of counties furthest from the country.
+function standouts(list, count) {
+  const out = [];
+  const twins = { spanish: "r_Hispanic", young: "old", nohs: "college" };
+  for (const x of engine.traits
+    .filter((t) => t.group !== "politics" && t.key !== "r_White")
+    .map((t) => {
+      const v = t.of(list);
+      return { t, v, z: (t.scaled(v) - t.scaled(t.us)) / t.dev };
+    })
+    .filter((x) => x.t.unit !== "pct" || Math.abs(x.v - x.t.us) >= 0.5)
+    .sort((a, b) => Math.abs(b.z) - Math.abs(a.z))) {
+    const twin = (a, b) => twins[a] === b || twins[b] === a;
+    if (out.some((o) => twin(o.t.key, x.t.key))) continue;
+    out.push(x);
+    if (out.length === count) break;
+  }
+  return out;
+}
+function guide() {
+  $("guide-section").hidden = !engine;
+  if (!engine) return;
+  $("guide").innerHTML = states
+    .filter((s) => s.id !== DC)
+    .sort((a, b) => b.pop - a.pop)
+    .map((s) => {
+      const list = s.members.map((c) => c.i),
+        r = d3.sum(s.members, (c) => c.r),
+        d = d3.sum(s.members, (c) => c.d),
+        about =
+          applied?.style === "regions18" &&
+          atlas18?.regions.find((x) => x.name === names[s.id])?.about;
+      return (
+        `<button class="card" data-pick="${s.id}"><b>${dot(hue(s.id))}${esc(names[s.id])}</b>` +
+        `<small>${usesData() ? "★ " + esc(capitalOf(s).name) + " · " : ""}${(s.pop / 1e6).toFixed(1)}M residents · 2024 ${signed((100 * (r - d)) / (r + d || 1))}</small>` +
+        (about ? `<span>${esc(about)}</span>` : "") +
+        standouts(list, 3)
+          .map(
+            (x) =>
+              `<span class="trait"><i>${esc(x.t.label)}</i> ${show(x.t, x.v)} <small>US ${show(x.t, x.t.us)}</small></span>`,
+          )
+          .join("") +
+        "</button>"
+      );
+    })
+    .join("");
+}
+function explain() {
+  $("why-section").hidden = !engine;
+  if (!engine) return;
+  if (why < 0) {
+    $("why").innerHTML =
+      "<p>Click a county on the map or search for one to see which regions it resembles.</p>";
+    return;
+  }
+  const c = rows[why],
+    home = owner[why],
+    w = (applied.style === "data" ? applied.weights : DATA_RECIPE)
+      .slice(0, 4)
+      .map((v) => v / 50),
+    order = engine.compare(why, owner, w),
+    mine = order.find((o) => o.id === home),
+    rival = order.find((o) => o.id !== home);
+  $("county").value = countyLabel(c);
+  if (!rival) return;
+  const touches = adj[why].some((j) => owner[j] === rival.id),
+    H = esc(names[home]),
+    V = esc(names[rival.id]),
+    name = esc(c.name);
+  const verdict =
+    order[0] === mine
+      ? `<b>${H}</b> is its closest match. <b>${V}</b> is next.`
+      : `On data alone it is closer to <b>${V}</b>` +
+        (!touches
+          ? ", but that region doesn’t reach this county."
+          : usesData()
+            ? ". Region size, its neighbors or a border edit keep it here."
+            : ". These borders weren’t drawn from this data.");
+  const members = (id) => states[id].members.map((m) => m.i);
+  const a = members(home),
+    b = members(rival.id);
+  const m24 = engine.traits.find((t) => t.key === "m2024");
+  const telling = engine.traits
+    .filter((t) => t.group !== "politics" && t.key !== "spanish")
+    .map((t) => ({ t, x: t.of(a), y: t.of(b) }))
+    .filter((o) => o.t.unit !== "pct" || Math.abs(o.x - o.y) >= 1)
+    .sort(
+      (p, q) =>
+        Math.abs(q.t.scaled(q.x) - q.t.scaled(q.y)) / q.t.dev -
+        Math.abs(p.t.scaled(p.x) - p.t.scaled(p.y)) / p.t.dev,
+    )
+    .slice(0, 5);
+  const line = ({ t, x, y }) => [
+    esc(t.label),
+    show(t, t.v[why]),
+    show(t, x),
+    show(t, y),
+  ];
+  const groups = ["Politics", "Ancestry", "Economy", "Migration"];
+  $("why").innerHTML =
+    `<p>${verdict}</p>` +
+    table(
+      ["Closer on", ""],
+      groups.map((g, k) => [
+        g + (w[k] ? "" : " (off)"),
+        mine.parts[k] <= rival.parts[k] ? H : V,
+      ]),
+    ) +
+    table(
+      ["", name, H, V],
+      [
+        line({ t: m24, x: m24.of(a), y: m24.of(b) }),
+        ...telling.map(line),
+        ...(mine.moves === null
+          ? []
+          : [["Its movers to and from", "", pct(mine.moves), pct(rival.moves)]]),
+      ],
+    ) +
+    `<small>Rows are the traits that differ most between the two regions. Region figures average counties by residents. Movers exclude moves within the county.${applied.style === "data" ? "" : " Matches use the default data recipe."}</small>`;
+}
 const settings = () => ({
   style: $("preset").value,
   seed: $("seed").value,
-  weights: fields.map((_, j) => $("w" + j).value),
+  weights: fieldsFor($("preset").value).map((_, j) => $("w" + j).value),
 });
 const snapshot = () => ({
   separateDC,
@@ -927,7 +1224,8 @@ function load(o) {
     preset();
     $("seed").value = Number(o.seed) || 0;
     if (Array.isArray(o.weights))
-      fields.forEach((_, i) => {
+      fieldsFor(o.style).forEach((_, i) => {
+        if (!Number.isFinite(Number(o.weights[i]))) return;
         const el = $("w" + i);
         el.value = Number(o.weights[i]);
         el.previousElementSibling.value = el.value + "%";
@@ -948,12 +1246,23 @@ function load(o) {
   $("count").value = names.length - Number(district(owner) >= 0);
   render();
 }
-function rebuild() {
-  if (owner.length) remember();
+async function rebuild() {
+  const style = $("preset").value;
   $("status").textContent = "Growing regions…";
+  if (isData(style)) {
+    await dataReady;
+    if ($("preset").value !== style) return;
+    if (!engine || (style === "regions18" && !atlas18)) {
+      $("status").textContent =
+        "Could not load the county data for these regions. Try another starting point or reload.";
+      return;
+    }
+  }
   requestAnimationFrame(() => {
     try {
-      load(generate());
+      const map = generate();
+      if (owner.length) remember();
+      load(map);
       $("status").textContent = "";
     } catch (e) {
       console.error(e);
@@ -1074,14 +1383,16 @@ async function replay(y) {
 function preset() {
   const style = $("preset").value,
     p = presets[style],
-    fixedSize = ["capital", "original"].includes(style);
-  $("description").textContent = p[4];
+    fixedSize = ["capital", "original", "regions18"].includes(style);
+  $("description").textContent = p.at(-1);
   $("count").disabled = fixedSize;
-  if (fixedSize) $("count").value = 50;
-  $("weights").innerHTML = fields
+  if (fixedSize) $("count").value = style === "regions18" ? 18 : 50;
+  $("seed").parentElement.hidden = isData(style);
+  $("shuffle").hidden = isData(style);
+  $("weights").innerHTML = fieldsFor(style)
     .map(
       (f, i) =>
-        `<label>${f}<output>${p[i]}%</output><input type="range" id="w${i}" value="${p[i]}" ${style === "original" ? "disabled" : ""}></label>`,
+        `<label>${f}<output>${p[i]}%</output><input type="range" id="w${i}" value="${p[i]}" ${["original", "regions18"].includes(style) ? "disabled" : ""}></label>`,
     )
     .join("");
   $("shuffle").disabled = fixedSize || style === "city";
@@ -1101,7 +1412,21 @@ function bind() {
   };
   $("weights").oninput = (e) =>
     (e.target.previousElementSibling.value = e.target.value + "%");
+  $("weights").onchange = () => {
+    if ($("preset").value === "data") rebuild();
+  };
   $("generate").onclick = rebuild;
+  $("county").onchange = (e) => {
+    const typed = e.target.value.trim().toLowerCase(),
+      bare = (v) => v.toLowerCase().replace(/ (county|parish|borough)(?=,)/, "");
+    const c =
+      rows.find((r) => countyLabel(r).toLowerCase() === typed) ||
+      rows.find((r) => bare(countyLabel(r)) === bare(typed));
+    if (!c) return;
+    why = c.i;
+    selectState(owner[c.i]);
+    explain();
+  };
   $("shuffle").onclick = () => {
     $("seed").value = Math.floor(Math.random() * 1e6);
     rebuild();
@@ -1140,7 +1465,7 @@ function bind() {
     if (d.y) replay(+d.y);
     if (d.n) {
       if ($("count").disabled) {
-        $("preset").value = "balance";
+        $("preset").value = isData($("preset").value) ? "data" : "balance";
         preset();
       }
       $("count").value = d.n;
@@ -1175,12 +1500,16 @@ function bind() {
       if (mode === "paint" && e.button === 0) paint(c.index);
     })
     .on("click", (e, c) => {
-      if (mode === "inspect") selectState(owner[c.index]);
+      if (mode !== "inspect") return;
+      selectState(owner[c.index]);
+      why = c.index;
+      explain();
     })
     .on("contextmenu", (e, c) => {
       e.preventDefault();
       selectState(owner[c.index]);
     });
+  window.addEventListener("resize", drawLabels);
   for (const event of ["pointerup", "pointercancel", "blur"])
     window.addEventListener(event, () => {
       if (drawing) {
@@ -1319,6 +1648,26 @@ function repairConnecticut() {
       }
     }
 }
+let dataReady = Promise.resolve();
+async function loadData() {
+  try {
+    const [data, named] = await Promise.all([
+      d3.json("data/regions.json"),
+      d3.json("data/regions18.json").catch(() => null),
+    ]);
+    engine = regionEngine(
+      data,
+      adj,
+      rows.map((c) => c.pop),
+      rows.map((c) => c.area),
+    );
+    engine.city = data.city;
+    atlas18 = named;
+    if (owner.length) render();
+  } catch (e) {
+    console.error(e);
+  }
+}
 async function init() {
   const boundaries = d3
     .json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json")
@@ -1380,7 +1729,8 @@ async function init() {
     note: "2020 · Alaska estimates use 2024 geographic shares",
   };
   measureBorders();
-  adj = topojson.neighbors(geoms);
+  // A county whose outline touches itself is listed as its own neighbor. Drop those links.
+  adj = topojson.neighbors(geoms).map((near, i) => near.filter((j) => j !== i));
   repairConnecticut();
   // Virtual routes make island and noncontiguous counties reachable.
   const ids = new Map(rows.map((c) => [c.f, c.i]));
@@ -1425,6 +1775,10 @@ async function init() {
   const requested = new URLSearchParams(location.search).get("preset");
   if (Object.hasOwn(presets, requested)) $("preset").value = requested;
   $("layout").hidden = false;
+  $("counties").replaceChildren(
+    ...rows.map((c) => new Option("", countyLabel(c))),
+  );
+  dataReady = loadData();
   preset();
   bind();
   let saved;

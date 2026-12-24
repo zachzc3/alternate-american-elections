@@ -305,3 +305,48 @@ summary {
     padding: 3px 6px;
   }
 }
+#labels text {
+  text-anchor: middle;
+  font-weight: 700;
+  fill: #10243a;
+  stroke: #fff;
+  stroke-opacity: 0.85;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+#guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
+  max-height: 560px;
+  overflow: auto;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font-weight: 400;
+  font-size: 13px;
+}
+.card b {
+  font-size: 15px;
+}
+.card small {
+  margin: 0;
+}
+.trait i {
+  font-style: normal;
+  color: #526982;
+}
+#explains-table,
+#why {
+  overflow: auto;
+}
+#why table {
+  margin-top: 10px;
+}
+#why th {
+  vertical-align: bottom;
+}

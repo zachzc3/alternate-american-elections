@@ -37,8 +37,12 @@
           <h2>Build a map</h2>
           <label
             >Starting point<select id="preset">
+              <optgroup label="Data regions">
+                <option value="regions18">The 18 regions</option>
+                <option value="data">Build from data</option>
+              </optgroup>
               <optgroup label="Geography">
-                <option value="capital">Nearest state capital</option>
+                <option value="capital" selected>Nearest state capital</option>
                 <option value="river">Natural borders · rivers</option>
                 <option value="city">Population hubs</option>
                 <option value="most-compact">Most Compact</option>
@@ -72,7 +76,8 @@
               max="435"
           /></label>
           <div class="row">
-            <button data-n="13">13</button><button data-n="50">50</button
+            <button data-n="13">13</button><button data-n="18">18</button
+            ><button data-n="50">50</button
             ><button data-n="100">100</button><button data-n="331">331</button>
           </div>
           <div id="weights"></div>
@@ -125,6 +130,25 @@
               Right-click to pick another state. Scroll to zoom.
             </p>
           </section>
+          <section id="guide-section" hidden>
+            <h2>Region guide</h2>
+            <p>
+              What sets each region apart from the country. Select one to find
+              it on the map.
+            </p>
+            <div id="guide"></div>
+          </section>
+          <section id="explains" hidden>
+            <h2>How much do these borders explain?</h2>
+            <div id="explains-table"></div>
+            <p>
+              The share of the differences between counties that falls between
+              regions rather than inside them. 100% would mean every county
+              matches its region exactly. More regions nearly always explain more, so
+              compare maps of the same size. Compact shapes are drawn from
+              location alone, without any of this data.
+            </p>
+          </section>
           <section>
             <h2>Where did my state go?</h2>
             <select id="origin" aria-label="Original state"></select>
@@ -165,6 +189,17 @@
             <label>State name<input id="name" maxlength="38" /></label>
             <div id="detail"></div>
             <button id="single">Edit in Design a State →</button>
+          </section>
+          <section id="why-section" hidden>
+            <h2>Why is my county here?</h2>
+            <input
+              id="county"
+              list="counties"
+              aria-label="Find a county"
+              placeholder="Find a county, e.g. Cook County, IL"
+            />
+            <datalist id="counties"></datalist>
+            <div id="why"></div>
           </section>
           <section>
             <h2>State rankings</h2>
@@ -226,6 +261,34 @@
             especially when a county exceeds the target population.
           </p>
           <p>
+            Data regions start with every county on its own and keep joining the
+            two neighbors that differ least, then let border counties switch to
+            the region they resemble more. Politics is the two-party margin in
+            nine elections from 1976 to 2024. Ancestry covers 18 European and
+            American ancestries, race, Hispanic origin and Spanish spoken at
+            home. Economy covers schooling, income, home values, age and
+            density. Migration places counties that trade movers close together,
+            using
+            <a
+              href="https://www.irs.gov/statistics/soi-tax-stats-migration-data"
+              >IRS county-to-county moves, 2023–24</a
+            >, which leave out small flows. Each county is blended with its
+            neighbors, and large counties count for more, by the square root of
+            their population. The same settings always give the same map. The 18
+            regions are the default recipe with names and capitals chosen by
+            hand. Religion is left out because it is only available by state and
+            metro area. Older Alaska margins shift each borough’s 2024 estimate
+            by the statewide change. The other county figures are American
+            Community Survey 2020–2024 estimates from
+            <a href="https://zachzc3.github.io/state-migration/"
+              >State Migration</a
+            >
+            and the older returns are from
+            <a href="https://zachzc3.github.io/politics/"
+              >Real Politics Atlas</a
+            >.
+          </p>
+          <p>
             Political presets use 2024 two-party returns for local border swaps.
             Majority targets compare actual majority counts with national
             shares. Replaying 2020 holds the boundaries fixed. Each state
@@ -275,6 +338,7 @@
     <script src="ct.js"></script>
     <script src="island-counties.js"></script>
     <script src="proposed.js"></script>
-    <script src="nation.js?v=all"></script>
+    <script src="regions.js"></script>
+    <script src="nation.js?v=regions"></script>
   </body>
 </html>
