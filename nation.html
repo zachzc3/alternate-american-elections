@@ -39,6 +39,7 @@
             >Starting point<select id="preset">
               <optgroup label="Data regions">
                 <option value="regions18">The 18 regions</option>
+                <option value="nate18">Nate Silver’s 18 regions</option>
                 <option value="data">Build from data</option>
               </optgroup>
               <optgroup label="Geography">
@@ -137,6 +138,47 @@
               it on the map.
             </p>
             <div id="guide"></div>
+          </section>
+          <section id="versus" hidden>
+            <h2>The 18 regions vs. Nate Silver’s</h2>
+            <div id="versus-table"></div>
+            <p>
+              Higher is better, and bold marks a lead of at least half a point.
+              Religion, industry and the traits below show how much of the
+              difference between counties falls between regions. The other rows
+              show the share of ties between counties that stay inside a region.
+              Ours was built on the lower set, so the upper four are the fairer
+              test. His map is traced from the public images in
+              <a
+                href="https://www.natesilver.net/p/the-18-regions-of-the-united-states"
+                >his Silver Bulletin article</a
+              >
+              and may be off by a county here and there. Seven of his region
+              names sit behind the paywall, so South Florida, Southeast, Lower
+              Mississippi, Appalachia, Mid-Atlantic, New York metro and New
+              England are our labels. Neither map loses points here for regions
+              that feel wrong to the people who live there, which is what he
+              was aiming for.
+            </p>
+            <p>
+              Sources ·
+              <a
+                href="https://data.humdata.org/dataset/social-connectedness-index"
+                >Meta Social Connectedness Index</a
+              >,
+              <a
+                href="https://www.census.gov/data/tables/2020/demo/metro-micro/commuting-flows-2020.html"
+                >Census commuting flows, 2016–2020</a
+              >,
+              <a href="https://www.usreligioncensus.org/node/1639"
+                >2020 U.S. Religion Census</a
+              >
+              (Grammich et al., 2022) and
+              <a
+                href="https://www.census.gov/programs-surveys/cbp.html"
+                >County Business Patterns, 2022</a
+              >.
+            </p>
           </section>
           <section id="explains" hidden>
             <h2>How much do these borders explain?</h2>
@@ -272,11 +314,14 @@
             <a
               href="https://www.irs.gov/statistics/soi-tax-stats-migration-data"
               >IRS county-to-county moves, 2023–24</a
-            >, which leave out small flows. Each county is blended with its
+            >, which leave out small flows. A distance slider keeps regions from
+            sprawling. Each county is blended with its
             neighbors, and large counties count for more, by the square root of
             their population. The same settings always give the same map. The 18
             regions are the default recipe with names and capitals chosen by
-            hand. Religion is left out because it is only available by state and
+            hand. We ranked a few hundred recipes on the page’s own data, dropped
+            those with sprawling regions, and chose one near the top by eye,
+            before any comparison with other maps. Religion is left out because it is only available by state and
             metro area. Older Alaska margins shift each borough’s 2024 estimate
             by the statewide change. The other county figures are American
             Community Survey 2020–2024 estimates from
@@ -338,7 +383,7 @@
     <script src="ct.js"></script>
     <script src="island-counties.js"></script>
     <script src="proposed.js"></script>
-    <script src="regions.js"></script>
-    <script src="nation.js?v=regions"></script>
+    <script src="regions.js?v=2"></script>
+    <script src="nation.js?v=regions2"></script>
   </body>
 </html>

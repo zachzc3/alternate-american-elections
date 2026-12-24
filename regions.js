@@ -1,7 +1,14 @@
 // Data-driven regions: groups neighboring counties by politics, ancestry, economy and
 // who moves where. Reads data/regions.json (scripts/build_regions.py). No page access here.
-const REGION_GROUPS = ["politics", "ancestry", "economy", "migration"];
-function regionEngine(data, adj, pop, area) {
+const REGION_GROUPS = [
+  "politics",
+  "ancestry",
+  "economy",
+  "migration",
+  "distance",
+];
+// spots: each county's center as a point [x, y, z] on a unit globe.
+function regionEngine(data, adj, pop, area, spots) {
   const N = pop.length,
     sum = (a) => a.reduce((x, y) => x + y, 0),
     totalPop = sum(pop),
@@ -19,8 +26,14 @@ function regionEngine(data, adj, pop, area) {
           ? Math.log
           : (x) => x;
   // Columns are centered, capped at four deviations, then scaled so each group has variance 1.
-  function standardize(columns) {
+  // Distance counts triple, so its slider runs on the same scale as the rest.
+  function standardize(columns, even) {
     const out = columns.map((c) => {
+      // Distance keeps its true shape: the same scale each way, and no cap.
+      if (even) {
+        const m = sum(c.map((x, i) => x * mass[i])) / totalMass;
+        return c.map((x) => x - m);
+      }
       const mean = sum(c.map((x, i) => x * mass[i])) / totalMass,
         dev = Math.sqrt(sum(c.map((x) => (x - mean) ** 2)) / N) || 1;
       const z = c.map((x) => Math.max(-4, Math.min(4, (x - mean) / dev)));
@@ -28,7 +41,8 @@ function regionEngine(data, adj, pop, area) {
       return z.map((x) => x - m);
     });
     const spread = Math.sqrt(
-      sum(out.map((c) => sum(c.map((x, i) => x * x * mass[i])) / totalMass)),
+      sum(out.map((c) => sum(c.map((x, i) => x * x * mass[i])) / totalMass)) /
+        (even ? 3 : 1),
     );
     return Float64Array.from(
       { length: N * out.length },
@@ -38,22 +52,29 @@ function regionEngine(data, adj, pop, area) {
   const raw = {};
   for (const g of REGION_GROUPS)
     raw[g] = standardize(
-      g === "migration"
+      g === "distance"
+        ? [0, 1, 2].map((d) => spots.map((s) => s[d]))
+        : g === "migration"
         ? data.mig[0].map((_, d) => data.mig.map((r) => r[d]))
         : data.cols.flatMap(([key, , group], j) =>
             group === g ? [data.v[j].map(scale(key, group))] : [],
           ),
+      g === "distance",
     );
   // Blend each county with its neighbors so one odd county doesn't cut a region in two.
   function blend(Z, rounds = 3) {
     const D = Z.length / N;
+    // Skip the sea links that tie Alaska and Hawaii to the mainland.
+    const near = adj.map((l, i) =>
+      l.filter((j) => Math.hypot(...spots[i].map((v, d) => v - spots[j][d])) < 0.15),
+    );
     for (let r = 0; r < rounds; r++) {
       const next = new Float64Array(Z.length);
       for (let i = 0; i < N; i++) {
-        const w = sum(adj[i].map((j) => mass[j]));
+        const w = sum(near[i].map((j) => mass[j]));
         for (let d = 0; d < D; d++) {
           let s = 0;
-          for (const j of adj[i]) s += mass[j] * Z[j * D + d];
+          for (const j of near[i]) s += mass[j] * Z[j * D + d];
           next[i * D + d] = w ? (Z[i * D + d] + s / w) / 2 : Z[i * D + d];
         }
       }
@@ -243,11 +264,8 @@ function regionEngine(data, adj, pop, area) {
     return settle(mixed, join(mixed, n, balance), n, balance);
   }
   // Compact shapes that ignore the data: the yardstick for the scorecard.
-  function blobs(centers3, n) {
-    const Z = new Float64Array(N * 3);
-    centers3.forEach((v, i) => Z.set(v, i * 3));
-    const a = join({ Z, D: 3 }, n, 0.5);
-    return a;
+  function blobs(n) {
+    return join({ Z: raw.distance, D: 3 }, n, 0.5);
   }
   const flow = [];
   for (let k = 0, i = 0; k < data.flows.length; k += 3)

@@ -3,24 +3,24 @@
 // Needs Playwright and Chromium, and data/regions.json from scripts/build_regions.py. Writes data/regions18.json.
 // Each entry: capital county FIPS (its region takes the entry), region name, capital, description.
 const NAMED = [
-  ["26163", "Greater Michigan", "Detroit", "Michigan plus the Toledo area, with the country’s strongest Dutch and Polish mix."],
-  ["49035", "Deseret", "Salt Lake City", "Utah, southern Idaho and western Wyoming, named for the state Mormon settlers proposed in 1849. The most English ancestry of any region, and the youngest."],
-  ["36061", "Greater New York", "New York", "New York City, Long Island and northern New Jersey. By far the densest region."],
-  ["12095", "Peninsular Florida", "Orlando", "Florida from Jacksonville south. The Panhandle and Tallahassee group with Georgia and Alabama instead."],
-  ["37183", "Carolina", "Raleigh", "Nearly all of both Carolinas plus southeastern Virginia. Scotch-Irish roots and a large Black population."],
-  ["42003", "Steel Valley", "Pittsburgh", "Western Pennsylvania with northern and central Ohio. German, Irish and Italian ancestry, and low home prices."],
-  ["25025", "New England", "Boston", "The classic region, minus Connecticut’s three western counties. The most Irish and French Canadian ancestry."],
-  ["24510", "Chesapeake", "Baltimore", "Washington, Baltimore and Richmond. The highest incomes and the most college degrees."],
-  ["42101", "Mid-Atlantic", "Philadelphia", "Eastern Pennsylvania, upstate New York, Delaware, southern New Jersey and western Connecticut. The most Italian ancestry."],
-  ["31055", "Corn Belt", "Omaha", "Iowa, Nebraska, downstate Illinois and most of the Dakotas, reaching into Montana. German, Czech and Danish roots."],
-  ["39061", "Ohio Valley", "Cincinnati", "Most of Indiana with southwestern Ohio and about half of Kentucky."],
-  ["40143", "Ozark Plains", "Tulsa", "Missouri, Oklahoma, Arkansas and eastern Kansas. Low home prices and one of the larger Native American shares."],
-  ["22071", "Gulf South", "New Orleans", "Louisiana, Mississippi and Alabama, reaching up to Memphis. The lowest incomes of the 18."],
-  ["13121", "Appalachian South", "Atlanta", "Georgia, Tallahassee and the mountains from Tennessee to West Virginia. Many residents call their ancestry simply “American.”"],
-  ["48453", "Greater Texas", "Austin", "Texas with eastern New Mexico. The most Hispanic region, just ahead of California."],
-  ["55079", "Upper Lakes", "Milwaukee", "Minnesota, Wisconsin and Chicagoland. Norwegian, Swedish and Polish ancestry stand out."],
-  ["06067", "Greater California", "Sacramento", "California without its far north, plus Las Vegas and Hawaii. The highest home values and the largest Asian share."],
-  ["08031", "Outer West", "Denver", "Seattle, Portland, Denver, Phoenix and Alaska, wrapped around Deseret. The largest Native American share."],
+  ["06037", "Southern California", "Los Angeles", "The southern half of California with Las Vegas. The most Hispanic region and the highest home values."],
+  ["02020", "Alaska", "Anchorage", "On its own. The largest Native American share by far, and one resident per square mile."],
+  ["12095", "Peninsular Florida", "Orlando", "Florida from Jacksonville south. The Panhandle and Tallahassee group with the Deep South instead."],
+  ["37183", "Carolina", "Raleigh", "Both Carolinas, nearly complete, plus Richmond and Norfolk. The most Scotch-Irish ancestry."],
+  ["25025", "New England", "Boston", "The classic region minus Connecticut’s Fairfield and New Haven counties. The most Irish and French Canadian ancestry."],
+  ["21067", "Appalachia", "Lexington", "Most of Kentucky and West Virginia with East Tennessee, southwest Virginia and Cincinnati. The most people who call their ancestry “American.”"],
+  ["35001", "Southwest", "Albuquerque", "Arizona, Colorado and most of New Mexico. The largest Native American share outside Alaska."],
+  ["55079", "Upper Lakes", "Milwaukee", "Minnesota, Wisconsin, Chicago and northern Iowa. The most Norwegian ancestry."],
+  ["49035", "Intermountain West", "Salt Lake City", "Utah, Idaho and western Montana with Spokane. The most English ancestry, and the youngest."],
+  ["36061", "Greater New York", "New York", "New York, northern and central New Jersey, Philadelphia and the Connecticut coast. The densest region."],
+  ["29510", "Heartland", "St. Louis", "St. Louis, Kansas City, Indianapolis and downstate Illinois. Heavily German, with low home prices."],
+  ["48453", "Greater Texas", "Austin", "Texas without its northeast corner, plus the edge of New Mexico."],
+  ["31055", "Great Plains", "Omaha", "Nebraska, the Dakotas and most of Kansas, with western Iowa and eastern Montana. The most German and Czech ancestry."],
+  ["05119", "Arklatex", "Little Rock", "Louisiana, Arkansas, Oklahoma and northeast Texas. The lowest incomes and home prices of the 18."],
+  ["39035", "Steel Belt", "Cleveland", "Michigan, northern and central Ohio and western Pennsylvania. Strong Polish and Dutch ancestry."],
+  ["13121", "Deep South", "Atlanta", "Georgia, Alabama, most of Mississippi, and Tennessee west of the mountains. The largest Black population share."],
+  ["06075", "Pacific Coast", "San Francisco", "San Francisco to Seattle, with Hawaii. The highest incomes and the largest Asian share."],
+  ["24510", "Mid-Atlantic", "Baltimore", "Washington, Baltimore, most of Pennsylvania east of the mountains, and upstate New York."],
 ];
 const { chromium } = require("playwright");
 (async () => {
@@ -28,7 +28,7 @@ const { chromium } = require("playwright");
     page = await browser.newPage({ ignoreHTTPSErrors: true });
   await page.goto("http://localhost:8652/nation.html?preset=data");
   await page.waitForFunction("engine && owner.length");
-  const map = await page.evaluate(() => ({ a: engine.build(DATA_RECIPE.slice(0, 4).map((v) => v / 50), 18, DATA_RECIPE[4] / 100), fips: rows.map((c) => c.f) }));
+  const map = await page.evaluate(() => ({ a: engine.build(DATA_RECIPE.slice(0, 5).map((v) => v / 50), 18, DATA_RECIPE[5] / 100), fips: rows.map((c) => c.f) }));
   await browser.close();
   const slot = NAMED.map(([f]) => map.a[map.fips.indexOf(f)]);
   if (new Set(slot).size !== 18) throw Error("Two capitals share a region: " + slot);

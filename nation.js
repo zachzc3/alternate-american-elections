@@ -61,15 +61,21 @@ const dataFields = [
   "Ancestry, race and language",
   "Economy, age and density",
   "Migration · who moves where",
+  "Keep regions close together",
   "Even out region sizes",
 ];
-const DATA_RECIPE = [40, 60, 25, 70, 50];
-const isData = (style) => style === "data" || style === "regions18";
+const DATA_RECIPE = [60, 60, 45, 70, 70, 30];
+const NAMED_MAPS = ["regions18", "nate18"];
+const isData = (style) => style === "data" || NAMED_MAPS.includes(style);
 const fieldsFor = (style) => (isData(style) ? dataFields : fields);
 const presets = {
   regions18: [
     ...DATA_RECIPE,
     "Eighteen named regions drawn from votes, ancestry, economy and migration. Names and capitals are ours.",
+  ],
+  nate18: [
+    ...DATA_RECIPE,
+    "Nate Silver’s 18 regions from Silver Bulletin, traced from his published map. He drew them by judgment, so the sliders don’t apply.",
   ],
   data: [
     ...DATA_RECIPE,
@@ -169,7 +175,8 @@ let rows,
   archive = [],
   request = 0,
   engine,
-  atlas18,
+  atlases = {},
+  tests,
   why = -1,
   zoomLevel = 1;
 const svg = d3.select("svg"),
@@ -348,13 +355,16 @@ function hub(members) {
   };
 }
 function generateData(style) {
-  if (style === "regions18")
-    return { a: atlas18.a.slice(), names: atlas18.regions.map((r) => r.name) };
+  if (NAMED_MAPS.includes(style))
+    return {
+      a: atlases[style].a.slice(),
+      names: atlases[style].regions.map((r) => r.name),
+    };
   const w = dataFields.map((_, i) => +$("w" + i).value / 50);
-  if (!w.slice(0, 4).some(Boolean))
-    throw Error("Raise at least one of the four data sliders.");
+  if (!w.slice(0, 5).some(Boolean))
+    throw Error("Raise at least one of the first five sliders.");
   const n = Math.min(435, Math.max(5, Math.round(+$("count").value) || 18));
-  const a = engine.build(w.slice(0, 4), n, w[4] / 2),
+  const a = engine.build(w.slice(0, 5), n, w[5] / 2),
     titles = [];
   for (const members of d3.group(d3.range(a.length), (i) => a[i])) {
     const h = hub(members[1]);
@@ -916,6 +926,7 @@ function render() {
   rankings();
   drawLabels();
   scorecard();
+  versus();
   guide();
   explain();
   $("undo").disabled = !past.length;
@@ -957,8 +968,7 @@ function show(t, v) {
 }
 function capitalOf(s) {
   const r =
-    applied?.style === "regions18" &&
-    atlas18?.regions.find((r) => {
+    atlases[applied?.style]?.regions.find((r) => {
       const c = rows.find((c) => c.f === r.fips);
       return c && owner[c.i] === s.id;
     });
@@ -1022,17 +1032,7 @@ function scorecard() {
   const n = states.length;
   yardstick.now ??= engine.score(original);
   yardstick[n] ??= engine.score(
-    engine.blobs(
-      rows.map((c) => {
-        const [x, y] = c.center.map((v) => (v * Math.PI) / 180);
-        return [
-          Math.cos(y) * Math.cos(x),
-          Math.cos(y) * Math.sin(x),
-          Math.sin(y),
-        ];
-      }),
-      n,
-    ),
+    engine.blobs(n),
   );
   const here = engine.score(owner);
   $("explains-table").innerHTML = table(
@@ -1051,6 +1051,44 @@ function scorecard() {
       label,
       ...[here, yardstick[n], yardstick.now].map((s) => pct(s[k])),
     ]),
+  );
+}
+// The 18 regions against Nate Silver's, on both the data ours was drawn from and data neither used.
+function versus() {
+  const [a, b] = NAMED_MAPS.map((k) => atlases[k]);
+  $("versus").hidden =
+    !engine || !a || !b || !tests || !NAMED_MAPS.includes(applied?.style);
+  if ($("versus").hidden || $("versus-table").innerHTML) return;
+  const ours = { ...engine.score(a.a), ...tests.regions18 },
+    his = { ...engine.score(b.a), ...tests.nate18 };
+  const line = ([k, label]) => {
+    // Under half a point is a tie.
+    const lead = Math.abs(ours[k] - his[k]) < 0.005 ? 0 : ours[k] - his[k];
+    return [
+      label,
+      lead > 0 ? `<b>${pct(ours[k])}</b>` : pct(ours[k]),
+      lead < 0 ? `<b>${pct(his[k])}</b>` : pct(his[k]),
+    ];
+  };
+  const head = (t) => [`<b>${t}</b>`, "", ""];
+  $("versus-table").innerHTML = table(
+    ["", "The 18 regions", "Nate Silver’s 18"],
+    [
+      head("Tests neither map was drawn from"),
+      ...[
+        ["religion", "Religion"],
+        ["industry", "Industry mix"],
+        ["friends", "Facebook friendships kept inside"],
+        ["commute", "Commutes kept inside"],
+      ].map(line),
+      head("Data ours was drawn from"),
+      ...[
+        ["politics", "Politics"],
+        ["ancestry", "Ancestry, race and language"],
+        ["economy", "Economy, age and density"],
+        ["moves", "Moves kept inside"],
+      ].map(line),
+    ],
   );
 }
 // The traits that set a group of counties furthest from the country.
@@ -1082,9 +1120,9 @@ function guide() {
       const list = s.members.map((c) => c.i),
         r = d3.sum(s.members, (c) => c.r),
         d = d3.sum(s.members, (c) => c.d),
-        about =
-          applied?.style === "regions18" &&
-          atlas18?.regions.find((x) => x.name === names[s.id])?.about;
+        about = atlases[applied?.style]?.regions.find(
+          (x) => x.name === names[s.id],
+        )?.about;
       return (
         `<button class="card" data-pick="${s.id}"><b>${dot(hue(s.id))}${esc(names[s.id])}</b>` +
         `<small>${usesData() ? "★ " + esc(capitalOf(s).name) + " · " : ""}${(s.pop / 1e6).toFixed(1)}M residents · 2024 ${signed((100 * (r - d)) / (r + d || 1))}</small>` +
@@ -1111,7 +1149,7 @@ function explain() {
   const c = rows[why],
     home = owner[why],
     w = (applied.style === "data" ? applied.weights : DATA_RECIPE)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((v) => v / 50),
     order = engine.compare(why, owner, w),
     mine = order.find((o) => o.id === home),
@@ -1151,7 +1189,7 @@ function explain() {
     show(t, x),
     show(t, y),
   ];
-  const groups = ["Politics", "Ancestry", "Economy", "Migration"];
+  const groups = ["Politics", "Ancestry", "Economy", "Migration", "Distance"];
   $("why").innerHTML =
     `<p>${verdict}</p>` +
     table(
@@ -1252,7 +1290,7 @@ async function rebuild() {
   if (isData(style)) {
     await dataReady;
     if ($("preset").value !== style) return;
-    if (!engine || (style === "regions18" && !atlas18)) {
+    if (!engine || (NAMED_MAPS.includes(style) && !atlases[style])) {
       $("status").textContent =
         "Could not load the county data for these regions. Try another starting point or reload.";
       return;
@@ -1383,16 +1421,16 @@ async function replay(y) {
 function preset() {
   const style = $("preset").value,
     p = presets[style],
-    fixedSize = ["capital", "original", "regions18"].includes(style);
+    fixedSize = ["capital", "original", ...NAMED_MAPS].includes(style);
   $("description").textContent = p.at(-1);
   $("count").disabled = fixedSize;
-  if (fixedSize) $("count").value = style === "regions18" ? 18 : 50;
+  if (fixedSize) $("count").value = isData(style) ? 18 : 50;
   $("seed").parentElement.hidden = isData(style);
   $("shuffle").hidden = isData(style);
   $("weights").innerHTML = fieldsFor(style)
     .map(
       (f, i) =>
-        `<label>${f}<output>${p[i]}%</output><input type="range" id="w${i}" value="${p[i]}" ${["original", "regions18"].includes(style) ? "disabled" : ""}></label>`,
+        `<label>${f}<output>${p[i]}%</output><input type="range" id="w${i}" value="${p[i]}" ${["original", ...NAMED_MAPS].includes(style) ? "disabled" : ""}></label>`,
     )
     .join("");
   $("shuffle").disabled = fixedSize || style === "city";
@@ -1651,18 +1689,29 @@ function repairConnecticut() {
 let dataReady = Promise.resolve();
 async function loadData() {
   try {
-    const [data, named] = await Promise.all([
+    const [data, ...extra] = await Promise.all([
       d3.json("data/regions.json"),
-      d3.json("data/regions18.json").catch(() => null),
+      ...[...NAMED_MAPS, "compare18"].map((k) =>
+        d3.json("data/" + k + ".json").catch(() => null),
+      ),
     ]);
     engine = regionEngine(
       data,
       adj,
       rows.map((c) => c.pop),
       rows.map((c) => c.area),
+      rows.map((c) => {
+        const [x, y] = c.center.map((v) => (v * Math.PI) / 180);
+        return [
+          Math.cos(y) * Math.cos(x),
+          Math.cos(y) * Math.sin(x),
+          Math.sin(y),
+        ];
+      }),
     );
     engine.city = data.city;
-    atlas18 = named;
+    NAMED_MAPS.forEach((k, i) => (atlases[k] = extra[i]));
+    tests = extra[2];
     if (owner.length) render();
   } catch (e) {
     console.error(e);
