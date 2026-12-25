@@ -106,7 +106,8 @@ let electionMeta = {
   turnoutPct: 64.3,
   otherVotes: 2918109, // everyone outside the box, so percentages are shares of all votes cast
   priorNominee: "Joe Biden",
-  priorParty: "D"
+  priorParty: "D",
+  year: 2024 // which real election this scenario started from
 };
 let brushStrength = "safe";
 let brushMode = "cycle"; // "cycle" | "clear" | "details" | a party id (paint that party)
@@ -143,6 +144,57 @@ function initDefaults(){
   });
 }
 
+/* ---------- real elections (elections.js) and a blank 2028 ---------- */
+const BLANK_YEAR = 2028;
+const canLoad = y => !!REAL_ELECTIONS[y] || y===BLANK_YEAR;
+function evFor(y){ // electoral votes that differ from today's
+  const e = REAL_ELECTIONS[y], out = {};
+  if(e) e.ev.split(" ").forEach(t=>{ const ab=t.slice(0,2), n=+t.slice(2); if(STATES.find(s=>s[1]===ab)[2]!==n) out[ab]=n; });
+  return out;
+}
+// Replaces the whole scenario with that year's real result. One Undo brings the old one back.
+function loadElection(y){
+  const e = REAL_ELECTIONS[y];
+  const color = (id, c) => (partyOf(id)||{}).color || c;
+  const mk = (id, name, abbr, c) => ({id, name, abbr, color:c, nominee:"", runningMate:"", homeState:"", popularVotes:null});
+  parties = [mk("D","Democratic","D",color("D","#698DC5")), mk("R","Republican","R",color("R","#F07763")), mk("I","Independent","I",color("I","#8b7ab8"))];
+  assignments = {}; included = {}; districtStates = {}; evOverrides = evFor(y); houseAssign = {}; senateAssign = {};
+  // Today's Congress only makes sense for today's elections; older years start with those tabs unassigned
+  if(y>=2024){ initDefaults(); assignments = {}; }
+  STATES.forEach(s=>{ included[s[1]] = true; });
+  if(!e){ // the next election: today's electoral votes, nobody has won anything
+    electionMeta = {title:`${y} United States presidential election`, date:"November 7, 2028", turnoutPct:null, turnoutChange:null, otherVotes:null, priorNominee:"Donald Trump", priorParty:"R", year:y};
+    Object.values(districtStates).forEach(sp=>sp.districts.forEach(d=>{ d.winner = null; }));
+  } else {
+    e.c.forEach(([id, nominee, runningMate, homeState, popularVotes, name, abbr, c])=>{
+      if(!partyOf(id)) parties.push(mk(id, name, abbr, c));
+      Object.assign(partyOf(id), {nominee, runningMate, homeState, popularVotes});
+    });
+    Object.entries(e.win).forEach(([id, list])=>list.split(" ").forEach(ab=>{ assignments[ab] = {party:id, strength:"safe"}; }));
+    districtStates = {};
+    Object.entries(e.split).forEach(([ab, wins])=>{ districtStates[ab] = {atLargeEv:2, districts:wins.map((w,i)=>({id:`${ab}-${i+1}`, ev:1, winner:w}))}; });
+    electionMeta = {title:`${y} United States presidential election`, date:e.date, turnoutPct:e.turnout, turnoutChange:null, otherVotes:e.other, priorNominee:e.prior[0], priorParty:e.prior[1], year:y};
+  }
+  if(!["cycle","clear","details"].includes(brushMode) && !partyOf(brushMode)) brushMode = "cycle";
+  selectedState = null;
+  save(); renderAll();
+  toast(e ? `Loaded the real ${y} result.` : `Started a blank ${y} election. Fill in the names and paint the map.`, {label:"Undo", fn:undo});
+}
+const loadedYear = () => canLoad(electionMeta.year) ? electionMeta.year : 2024;
+
+function renderYearPicker(){
+  const card = el("div","card");
+  card.appendChild(el("h3",null,"Start from an election"));
+  const sel = el("select","ev-input"); sel.id = "yearPick"; sel.setAttribute("aria-label","Start from an election");
+  [BLANK_YEAR].concat(Object.keys(REAL_ELECTIONS).map(Number).sort((a,b)=>b-a)).forEach(y=>{
+    const e = REAL_ELECTIONS[y], o = el("option",null, e ? `${y}: ${surname(e.c[0][1])} v. ${surname(e.c[1][1])}` : `${y}: blank map`);
+    o.value = y; if(y===loadedYear()) o.selected = true; sel.appendChild(o);
+  });
+  sel.addEventListener("change", ()=>loadElection(+sel.value));
+  card.appendChild(sel);
+  return card;
+}
+
 const STORE_KEY = "electoral_studio_v2";
 function snapshot(){ return {parties,assignments,districtStates,evOverrides,included,houseAssign,senateAssign,electionMeta}; }
 function serial(){ return JSON.stringify(snapshot()); }
@@ -167,7 +219,7 @@ function applyData(d){
     const real = parties.some(p=>p.popularVotes===77302580) && parties.some(p=>p.popularVotes===75017613);
     d.electionMeta.otherVotes = real ? 2918109 : null;
   }
-  electionMeta = Object.assign({}, electionMeta, d.electionMeta||{});
+  electionMeta = Object.assign({}, electionMeta, {year:2024, turnoutChange:null}, d.electionMeta||{});
   if(brushMode!=="cycle" && brushMode!=="clear" && brushMode!=="details" && !partyOf(brushMode)) brushMode="cycle";
 }
 function loadSaved(){
@@ -565,9 +617,11 @@ function computeTally(mode){
       const split = districtStates[abbr];
       if(split){
         const a = assignments[abbr];
-        if(a && totals[a.party]!=null){ totals[a.party]+=split.atLargeEv; grandTotal+=split.atLargeEv; }
+        grandTotal+=split.atLargeEv;
+        if(a && totals[a.party]!=null) totals[a.party]+=split.atLargeEv;
         split.districts.forEach(d=>{
-          if(totals[d.winner]!=null){ totals[d.winner]+=d.ev; grandTotal+=d.ev; }
+          grandTotal+=d.ev;
+          if(totals[d.winner]!=null) totals[d.winner]+=d.ev;
         });
       } else {
         const ev = evOf(abbr);
@@ -602,17 +656,15 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 function renderPresidentLeft(){
   const wrap = document.getElementById("sideLeft"); wrap.innerHTML="";
   if(selectedState) wrap.appendChild(renderStateDetail());
+  wrap.appendChild(renderYearPicker());
   wrap.appendChild(renderPartyManager());
   wrap.appendChild(renderCandidateDetails());
   wrap.appendChild(renderEvEditor());
   wrap.appendChild(renderScenarios());
   const reset = document.createElement("button");
-  reset.className="reset-btn"; reset.textContent="Reset to Real 2024 Result";
-  reset.addEventListener("click", ()=>{
-    STATES.forEach(s=>{ assignments[s[1]] = {party:s[4], strength:"safe"}; });
-    districtStates = cloneDefaultDistricts();
-    save(); renderAll();
-  });
+  const y = loadedYear();
+  reset.className="reset-btn"; reset.textContent = y===BLANK_YEAR ? "Start 2028 over" : `Reset to the real ${y} result`;
+  reset.addEventListener("click", ()=>loadElection(y));
   wrap.appendChild(reset);
 }
 
@@ -876,7 +928,7 @@ function buildMapSvg(handlers, exportColors, view){
     const stateWinner = assignments[stateAbbr] && assignments[stateAbbr].party;
     let fallbackI = 0;
     split.districts.forEach(d=>{
-      if(d.winner === stateWinner) return;
+      if(d.winner === stateWinner || !partyOf(d.winner)) return;
       const inset = SPLIT_INSET[d.id] || fallbackInsetPos(stateAbbr, fallbackI++);
 
       const circle = document.createElementNS(SVG_NS,"circle");
@@ -958,6 +1010,8 @@ function wireStateHandlers(node, abbr){
     if(brushMode==="clear") delete assignments[abbr];
     else if(brushMode==="cycle") assignments[abbr] = {party:nextPartyId(cur && cur.party), strength:brushStrength};
     else assignments[abbr] = {party:brushMode, strength:brushStrength};
+    // districts nobody has been given yet follow their state
+    if(districtStates[abbr] && assignments[abbr]) districtStates[abbr].districts.forEach(d=>{ if(!partyOf(d.winner)) d.winner = assignments[abbr].party; });
     save(); renderAll();
   });
   node.addEventListener("contextmenu", e=>{
@@ -996,7 +1050,7 @@ function renderDistrictChips(){
   });
   c.appendChild(splitRow);
 
-  c.appendChild(el("div","tool-hint","Maine and Nebraska give 2 votes to the statewide winner and 1 per congressional district. Click a district above to change it. On the map: right-click clears a state; double-click or long-press opens its details."));
+  c.appendChild(el("div","tool-hint",""+(Object.keys(districtStates).length ? "States split by district give 2 votes to the statewide winner and 1 per congressional district. Click a district above to change it. " : "")+"On the map: right-click clears a state; double-click or long-press opens its details."));
   return c;
 }
 
@@ -1024,9 +1078,7 @@ function statesCarried(partyId){
 }
 
 /* ============================== ELECTION BOX (Wikipedia-style) ============================== */
-const PORTRAITS = {"donald trump":"portraits/trump.jpg", "kamala harris":"portraits/harris.jpg"};
-const NO_PHOTO = "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><rect width="120" height="160" fill="#eaecf0"/><circle cx="60" cy="62" r="27" fill="#a2a9b1"/><path d="M10 160c0-42 22-60 50-60s50 18 50 60z" fill="#a2a9b1"/></svg>');
-const photoOf = (p, name) => p.photo && name===p.nominee ? p.photo : PORTRAITS[(name||"").trim().toLowerCase()] || NO_PHOTO;
+const photoOf = (p, name) => p.photo && name===p.nominee ? p.photo : aaePortrait(name, "portraits/");
 
 // Uploads are shrunk to portrait size so they fit in this browser's storage.
 function pickPhoto(p){
@@ -1094,6 +1146,8 @@ function colorName(hex){
 const capital = t => t.charAt(0).toUpperCase()+t.slice(1);
 const listOf = a => a.length<2 ? a.join("") : a.slice(0,-1).join(", ")+(a.length>2?",":"")+" and "+a[a.length-1];
 
+const navYear = (y, text) => !y ? "" : canLoad(y) ? `<button type="button" data-year="${y}" title="Load the ${y} election">${text}</button>` : text;
+
 // Lays out one box. rows = [label, party => html, plain?]; foot = up to two [heading, name html, party html].
 function buildBox({title, date, prev, next, meta, cands, rows, nameOf, svg, caption, foot}){
   const box = el("div","infobox");
@@ -1103,10 +1157,10 @@ function buildBox({title, date, prev, next, meta, cands, rows, nameOf, svg, capt
   for(let i=0;i<cands.length;i+=per) blocks.push(cands.slice(i,i+per));
   const blockHtml = blocks.map(b=>`<table class="infobox-cands">
     <tr><td class="lab"></td>${b.map(p=>`<td class="pic"><button type="button" class="photo" data-photo="${esc(p.id)}" title="Upload a photo" aria-label="Upload a photo for ${esc(p.name)}"><img src="${esc(photoOf(p,nameOf(p)))}" alt="${esc(nameOf(p)||p.name)}"></button><div class="band" style="background:${esc(p.color)}"></div></td>`).join("")}</tr>
-    ${rows.map(([label,fn])=>`<tr class="cand-row"><th scope="row">${label}</th>${b.map(p=>`<td class="cand">${fn(p)||""}</td>`).join("")}</tr>`).join("")}
+    ${rows.map(([label,fn])=>`<tr class="cand-row"><th scope="row">${label}</th>${b.map(p=>`<td class="cand">${fn(p)??""}</td>`).join("")}</tr>`).join("")}
   </table>`).join("");
   box.innerHTML = `<div class="infobox-title">${title}</div>
-    <div class="infobox-nav"><span>${prev?`← ${prev}`:""}</span><b>${date}</b><span>${next?`${next} →`:""}</span></div>
+    <div class="infobox-nav"><span>${navYear(prev,"← "+prev)}</span><b>${date}</b><span>${navYear(next,next+" →")}</span></div>
     <div class="infobox-meta">${meta.join("<br>")}</div>
     ${blockHtml}
     <div class="infobox-map"></div>
@@ -1114,11 +1168,18 @@ function buildBox({title, date, prev, next, meta, cands, rows, nameOf, svg, capt
     <table class="infobox-foot"><tr>${foot.map(f=>`<td><b>${f[0]}</b><br><br>${f[1]}<br>${f[2]}</td>`).join("")}</tr></table>`;
   box.querySelector(".infobox-map").appendChild(svg);
   box.querySelectorAll(".ed").forEach(wireEditable);
+  box.querySelectorAll("[data-year]").forEach(b=>b.addEventListener("click", ()=>loadElection(+b.dataset.year)));
   box.querySelectorAll("[data-photo]").forEach(b=>b.addEventListener("click", ()=>pickPhoto(partyOf(b.dataset.photo))));
   return box;
 }
 const partyLink = p => `<span class="lk">${esc(p.name)}</span>`;
 
+// True while the totals still match the real result, so its faithless-elector note applies.
+function asRecorded(o){
+  const e = REAL_ELECTIONS[electionMeta.year];
+  if(!e || !e.note) return false;
+  return Object.entries(e.win).every(([id, list])=>list.split(" ").every(ab=>included[ab]!==false && assignments[ab] && assignments[ab].party===id)) && o.grandTotal===538;
+}
 function presidentBox(){
   const o = presidentOutcome();
   const ev = p => o.totals[p.id]||0;
@@ -1133,7 +1194,7 @@ function presidentBox(){
   const meta = [
     `${o.grandTotal} members of the <span class="lk">Electoral College</span>`,
     `${o.need} electoral votes needed to win`,
-    `<b>Turnout</b> ${editable("","turnoutPct",electionMeta.turnoutPct,"Turnout")}%${change ? ` <span class="${change>0?"up":"down"}">${change>0?"▲":"▼"}</span> ${Math.abs(change)} pp` : ""}`
+    `<b>Turnout</b> ${editable("","turnoutPct",electionMeta.turnoutPct,"Add turnout ")}%${change ? ` <span class="${change>0?"up":"down"}">${change>0?"▲":"▼"}</span> ${Math.abs(change)} pp` : ""}`
   ];
   const bold = (p,t) => o.winner && o.winner.id===p.id ? `<b>${t}</b>` : t;
   const rows = [
@@ -1152,14 +1213,16 @@ function presidentBox(){
   const caption = "Presidential election results map. " +
     (holders.length ? capital(listOf(holders.map(p=>`${colorName(p.color)} denotes states won by ${esc(ticketOf(p))}`)))+". " : "") +
     (weak ? "Lighter shades mark closer states. " : "") +
-    "Numbers indicate electoral votes cast by each state and the District of Columbia.";
+    "Numbers indicate electoral votes cast by each state and the District of Columbia." +
+    (asRecorded(o) ? " "+REAL_ELECTIONS[electionMeta.year].note : "");
 
   // Nobody is elected without a majority: say what happens instead of naming the leader
   let elected;
   if(o.winner) elected = ["Elected President", `<span class="lk">${esc(o.winner.nominee||o.winner.name)}</span>`, partyLink(o.winner)];
-  else if(o.unassigned>0) elected = ["Elected President", "To be determined", `${o.unassigned} electoral votes unassigned`];
+  else if(o.unassigned>0) elected = ["Elected President", "To be determined", o.unassigned===o.grandTotal ? "" : `${o.unassigned} electoral votes unassigned`];
   else {
-    const h = contingent("house").winner;
+    const c = contingent("house"), h = c.winner;
+    if(c.noVote===c.grandTotal) elected = ["Elected President", "Decided by the House", ""]; else
     elected = ["Elected President", h ? `<span class="lk">${esc(h.p.nominee||h.p.name)}</span>` : "None (House deadlocked)", h ? partyLink(h.p)+"<br><small>by contingent election</small>" : ""];
   }
   const prior = partyOf(electionMeta.priorParty);
@@ -1278,7 +1341,7 @@ function renderEvEditor(){
 
   const resetBtn = document.createElement("button");
   resetBtn.className="scenario-btn"; resetBtn.textContent="Reset all to real apportionment";
-  resetBtn.addEventListener("click", ()=>{ evOverrides={}; save(); renderAll(); });
+  resetBtn.addEventListener("click", ()=>{ evOverrides=evFor(electionMeta.year); save(); renderAll(); });
   wrap.appendChild(resetBtn);
 
   const list = document.createElement("div"); list.className="ev-edit-list";
