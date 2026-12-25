@@ -113,6 +113,7 @@ details.card summary{cursor:pointer;font-size:11.5px;text-transform:uppercase;le
 .infobox-title{text-align:center;font-weight:700;font-size:16px;padding:5px 8px}
 .infobox-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:4px 6px;border-top:1px solid #a2a9b1}
 .infobox-nav a{color:#36c;text-decoration:none}.infobox-nav a:hover{text-decoration:underline}.infobox-nav span:last-child{text-align:right}
+.infobox-note{padding:4px 14px 10px;text-align:center;font-size:12px;line-height:1.5}
 .infobox-meta{text-align:center;padding:5px 8px;border-top:1px solid #a2a9b1}
 .infobox table{width:100%;border-collapse:collapse;table-layout:fixed;border-top:1px solid #a2a9b1}
 .infobox th{text-align:left;font-weight:700;padding:2px 4px;width:116px;vertical-align:top}
@@ -186,10 +187,11 @@ footer li{margin:3px 0}
 <script src="ct.js"></script>
 <script src="island-counties.js"></script>
 <script src="proposed.js?v=20261211b"></script>
-<script src="map-studio/portraits.js?v=20261226"></script>
+<script src="map-studio/portraits.js?v=20261227"></script>
+<script src="tickets.js?v=20261227"></script>
 <script>
 "use strict";
-const DV = "?v=20261213a";
+const DV = "?v=20261227";
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
 const geoPath = d3.geoPath(proj);
 const NEUT = "#f4f1ec";
@@ -267,7 +269,8 @@ function districtsFor(r, winner) {   // real Maine and Nebraska district rules, 
 function defaults() {
   const y = Y.y, c = Y.c, used = new Set();
   Y.rows.forEach(r => { if (r.voted && r.win >= 0) used.add(r.win); if (r.split && !r.split.d) Object.keys(r.split).forEach(i => used.add(+i)); if (r.sen && r.sen[2]) used.add(c.findIndex(x => x.k === "O")); });
-  c.forEach((x, i) => { if (x.evr > 0) used.add(i); });
+  const allPv = d3.sum(c, x => x.pv || 0);
+  c.forEach((x, i) => { if (x.evr > 0 || (factOf(y, x) && pvOf(y, x) >= allPv * .05)) used.add(i); });
   const ids = [...used].filter(i => i >= 0).sort((a, b) => a - b);
   c.forEach((x, i) => { if (ids.length < 2 && !ids.includes(i) && x.k !== "O") ids.push(i); });
   const parties = ids.slice(0, 6).map(i => ({id: c[i].k, name: c[i].p || c[i].n, abbr: abbrOf(c[i]), color: c[i].col,
@@ -288,9 +291,37 @@ function defaults() {
     }
   }
   const yi = IDX.findIndex(e => e.y === y), prev = yi > 0 ? IDX[yi - 1].w : null;
-  S0.meta = {title: `${y === 1788 ? "1788–89" : y} United States presidential election`, date: electionDate(y), turnoutPct: null,
-    priorNominee: y === 1788 ? "(none: first election)" : prev ? prev[0] : "", priorParty: prev ? prev[1] : ""};
+  S0.meta = {facts: 1, title: `${y === 1788 ? "1788–89" : y} United States presidential election`, date: electionDate(y), turnoutPct: TURNOUT[y] ?? null,
+    priorNominee: y === 1788 ? "(none: first election)" : prior(y)[0], priorParty: prior(y)[1]};
+  addTickets(S0, true);
   return S0;
+}
+// Tickets (tickets.js): full names, running mates and home states for the Summary box.
+function factOf(y, c) { return (TICKETS[y] || {})[c.k]; }
+function pvOf(y, c) { const f = factOf(y, c); return f && f[4] != null ? f[4] : c.pv || 0; }
+function prior(y) {
+  if (SITTING[y]) return SITTING[y];
+  const e = IDX[IDX.findIndex(e => e.y === y) - 1]; if (!e) return ["", ""];
+  const f = Object.values(TICKETS[e.y] || {}).find(f => f[0].split(" ").pop() === e.w[0].split(" ").pop());
+  return [f ? f[0] : e.w[0], e.w[1]];
+}
+function addTickets(s, fresh) {   // fresh: real result. Otherwise a save from before tickets.js: fill only what was never changed
+  for (const c of Y.c) {
+    const f = factOf(Y.y, c), p = f && s.parties.find(p => p.id === c.k); if (!p) continue;
+    if (!fresh && p.nominee !== (c.n === "Other" ? "" : c.n)) continue;
+    p.nominee = f[0]; p.runningMate = p.runningMate || f[1]; p.homeState = p.homeState || f[2];
+    if (f[3] && p.name === (c.p || c.n)) { p.name = f[3]; if (fresh) p.abbr = f[3].slice(0, 3).toUpperCase(); }
+    if (f[4] != null && p.popularVotes === c.pv) p.popularVotes = f[4] || null;
+  }
+}
+function upgrade(s) {
+  if (!s || !s.meta || s.meta.facts) return s;
+  addTickets(s, false);
+  const e = IDX[IDX.findIndex(e => e.y === Y.y) - 1];
+  if (e && s.meta.priorNominee === e.w[0]) [s.meta.priorNominee, s.meta.priorParty] = prior(Y.y);
+  if (s.meta.turnoutPct == null) s.meta.turnoutPct = TURNOUT[Y.y] ?? null;
+  s.meta.facts = 1;
+  return s;
 }
 const nationMode = new URLSearchParams(location.search).get("nation")==="1";
 const KEY = y => (nationMode?"nation_studio_v1_":"studio_v1_") + y;
@@ -577,29 +608,42 @@ function carried(id) {
   }
   Object.entries(S.districts).forEach(([nm, sp]) => {
     if (!S.included[nm]) return; const w = S.assign[nm] && S.assign[nm].party;
-    sp.districts.forEach(d => { if (d.winner === id && d.winner !== w) extra.push(d.id); });
+    // numbered districts only, as "NE‑02"; early states that split their electors aren't "carried"
+    sp.districts.forEach(d => { const m = /^(.+)-(\d+)$/.exec(d.id); if (m && d.winner === id && d.winner !== w) extra.push(esc(`${m[1]}\u2011${m[2].padStart(2, "0")}`)); });
   });
   return n + (extra.length ? " + " + extra.join(" + ") : "");
 }
+const NARROW = matchMedia("(max-width:600px)"); NARROW.addEventListener("change", () => Y && S && render());
+function isReal() {   // no state, district or electoral vote changed from the recorded result
+  const now = JSON.stringify([S.assign, S.districts, S.evOv, S.included]);
+  if (Y.real == null) { const d = defaults(); Y.real = JSON.stringify([d.assign, d.districts, d.evOv, d.included].map(sorted)); }
+  return JSON.stringify(JSON.parse(now).map(sorted)) === Y.real;
+}
+function sorted(o) { return Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]])); }
 function summaryView(C) {
   const {totals, grand} = tally("president"), need = Math.floor(grand / 2) + 1;
-  const shown = S.parties.slice().sort((a, b) => (totals[b.id] || 0) - (totals[a.id] || 0)).filter(p => totals[p.id] > 0).slice(0, 4);
+  const shown = S.parties.slice().sort((a, b) => (totals[b.id] || 0) - (totals[a.id] || 0)).filter(p => !(isReal() && /^Faithless/.test(p.name)))
+    .filter((p, i, a) => totals[p.id] > 0 || (p.popularVotes || 0) >= .05 * d3.sum(a, q => q.popularVotes || 0)).slice(0, 5);
   // shares of every vote cast, including real candidates who are not in the party list
-  const pvT = d3.sum(S.parties, p => p.popularVotes || 0) + d3.sum(Y.c.filter(c => !partyOf(c.k)), c => c.pv || 0);
+  const pvT = d3.sum(S.parties, p => p.popularVotes || 0) + d3.sum(Y.c, c => (c.pv || 0) - (partyOf(c.k) ? pvOf(Y.y, c) : 0));
   const lk = x => x ? `<span class="lk">${esc(x)}</span>` : "", win = shown[0] && totals[shown[0].id] >= need ? shown[0] : null;
   const maxPv = d3.max(shown, p => p.popularVotes || 0), b = (yes, x) => yes && x ? `<b>${x}</b>` : x;
   const rows = [["Nominee", p => b(1, lk(p.nominee))], ["Party", p => lk(p.name)], ["Home state", p => lk(p.homeState)], ["Running mate", p => b(1, lk(p.runningMate))],
     ["Electoral vote", p => b(p === win, String(totals[p.id] || 0))], ["States carried", p => b(p === win, String(carried(p.id)))],
     ["Popular vote", p => p.popularVotes ? b(p.popularVotes === maxPv, fmt(p.popularVotes)) : ""], ["Percentage", p => p.popularVotes && pvT ? b(p.popularVotes === maxPv, (p.popularVotes / pvT * 100).toFixed(1) + "%") : ""]];
+  // on phones, four or five candidates stack in rows, as Wikipedia does
+  const per = NARROW.matches && shown.length > 3 ? (shown.length === 4 ? 2 : 3) : 5, groups = d3.range(0, Math.max(1, shown.length), per).map(i => shown.slice(i, i + per));
+  const table = g => `<table><tr><th></th>${g.map(p => `<td class="pic"><img src="${esc(aaePortrait(p.nominee, "map-studio/portraits/"))}" alt=""><div class="band" style="background:${esc(p.color)}"></div></td>`).join("")}</tr>
+    ${rows.map(([l, f]) => { const v = g.map(f); return shown.every(p => !f(p)) ? "" : `<tr><th>${l}</th>${v.map(x => `<td>${x || "—"}</td>`).join("")}</tr>`; }).join("")}</table>`;
   const box = document.createElement("div"); box.className = "infobox";
   const at = IDX.findIndex(e => e.y === Y.y), nav = (e, l, r) => e ? `<a href="#/${e.y}">${l}${e.y}${r}</a>` : "";
   box.innerHTML = `<div class="infobox-title">${esc(S.meta.title)}</div>
     <div class="infobox-nav"><span>${nav(IDX[at - 1], "← ", "")}</span><b>${esc(S.meta.date)}</b><span>${nav(IDX[at + 1], "", " →")}</span></div>
-    <div class="infobox-meta">${grand} members of the <span class="lk">Electoral College</span><br>${need} electoral votes needed to win${S.meta.turnoutPct != null ? `<br><b>Turnout</b> ${S.meta.turnoutPct}%` : ""}</div>
-    <table><tr><th></th>${shown.map(p => `<td class="pic"><img src="${esc(aaePortrait(p.nominee, "map-studio/portraits/"))}" alt=""><div class="band" style="background:${esc(p.color)}"></div></td>`).join("")}</tr>
-    ${rows.map(([l, f]) => { const v = shown.map(f); return v.every(x => !x) ? "" : `<tr><th>${l}</th>${v.map(x => `<td>${x || "—"}</td>`).join("")}</tr>`; }).join("")}</table>
+    <div class="infobox-meta">${grand} members of the <span class="lk">Electoral College</span><br>${need} electoral votes needed to win${S.meta.turnoutPct != null ? `<br><b>Turnout</b> ${(+S.meta.turnoutPct).toFixed(1)}%` : ""}</div>
+    ${groups.map(table).join("")}
     <div id="thumb"></div>
-    <table class="foot"><tr><td><b>President before election</b><br><br>${lk(S.meta.priorNominee) || "—"}<br>${lk(S.meta.priorParty)}</td><td><b>Elected President</b><br><br>${win ? lk(win.nominee || win.name) + "<br>" + lk(win.name) : "No majority: the House decides"}</td></tr></table>`;
+    ${BOX_NOTES[Y.y] && isReal() ? `<div class="infobox-note">${esc(BOX_NOTES[Y.y])}</div>` : ""}
+    <table class="foot"><tr><td><b>President before election</b><br><br>${lk(S.meta.priorNominee) || "—"}<br>${lk(S.meta.priorParty)}</td><td><b>Elected President</b><br><br>${win ? lk(win.nominee || win.name) + "<br>" + lk(win.name) : Y.y === 1824 && isReal() ? lk("John Quincy Adams") + "<br><small>elected by the House</small>" : "No majority: the House decides"}</td></tr></table>`;
   mapView(box.querySelector("#thumb"), true);
   const entries = rowsOf().filter(r => S.included[r.n]).sort((a,b) =>
     Number(!!b.isNew)-Number(!!a.isNew) || a.n.localeCompare(b.n));
@@ -1100,7 +1144,7 @@ function render() {
 async function go(y) {   // also rebuilds the year after a state is added or removed
   if (!IDX.some(e => e.y === y)) y = 2024;
   await loadYear(y);
-  S = loadSaved(y) || defaults();
+  S = upgrade(loadSaved(y)) || defaults();
   if (nationMode && y===2024 && sessionStorage.getItem("nation-transfer")) {
     S=defaults();
     S.newStates=JSON.parse(sessionStorage.getItem("nation-transfer"));
