@@ -1,0 +1,133 @@
+/* Wikipedia look for Electoral Map Studio. Loaded after ../elections.css so it wins. */
+body.wiki{
+  --bg:#fff; --panel:#fff; --panel-2:#f8f9fa; --line:#c8ccd1; --ink:#202122; --muted:#54595d; --muted-2:#72777d;
+  --accent:#36c; --accent-ink:#fff; --map-empty:#d3d7dc; --box:#f8f9fa; --box-line:#a2a9b1; --link:#36c; --head:#eaecf0;
+  height:auto; min-height:100%;
+  font-family:Arial,Helvetica,"Liberation Sans",sans-serif; font-size:14px;
+}
+:root[data-theme="dark"] body.wiki{
+  --bg:#101418; --panel:#101418; --panel-2:#202122; --line:#404244; --ink:#eaecf0; --muted:#a2a9b1; --muted-2:#a2a9b1;
+  --accent:#88a3e8; --accent-ink:#101418; --map-empty:#404244; --box:#202122; --box-line:#54595d; --link:#88a3e8; --head:#27292d;
+}
+:root[data-theme="dark"] body.wiki #siteNav strong{color:var(--ink)!important}
+
+/* article title, then a row of tabs with plain-link actions */
+.wiki header{width:100%; max-width:1380px; margin:0 auto; display:grid; grid-template-columns:auto 1fr auto; padding:18px 24px 0; gap:0 18px; align-items:end; border:0}
+.wiki header h1{grid-column:1/-1; font:400 29px/1.3 "Linux Libertine",Georgia,"Times New Roman",serif; letter-spacing:0; margin:0; padding-bottom:3px; border-bottom:1px solid var(--box-line)}
+.wiki :is(.tabs,.theme-toggle){background:none; border:0; padding:0; margin:0; gap:16px; border-radius:0}
+.wiki .tab-btn{padding:8px 0 6px; border-radius:0; font-weight:400; font-size:14px; color:var(--link); border-bottom:2px solid transparent; min-height:36px}
+.wiki .tab-btn.active{background:none; color:var(--ink); border-bottom-color:var(--ink)}
+.wiki .tab-btn:hover{border-bottom-color:currentColor}
+.wiki .actions{justify-content:flex-end; gap:16px}
+.wiki .act-btn{border:0; background:none; padding:8px 0; font-weight:400; font-size:14px; color:var(--link); min-height:36px}
+.wiki .act-btn:hover:not(:disabled){text-decoration:underline; color:var(--link)}
+.wiki .act-btn:disabled{color:var(--muted); opacity:.7}
+
+/* three plain columns; the page itself scrolls, not each panel */
+.wiki main{grid-template-columns:250px minmax(0,680px) 330px; justify-content:center; gap:36px; padding:18px 24px; align-items:start; background:var(--bg); flex:1 0 auto}
+.wiki main > div.side, .wiki main > div{border:0; border-radius:0; padding:0; max-height:none; overflow:visible}
+.wiki .card{border-radius:2px; box-shadow:none; background:var(--panel-2); border-color:var(--line); padding:12px}
+.wiki .card h3,.wiki details.card summary{font:700 14px/1.4 Arial,Helvetica,sans-serif; text-transform:none; letter-spacing:0; color:var(--ink)}
+.wiki details.card summary{cursor:pointer}
+.wiki .field-label{text-transform:none; letter-spacing:0; font-size:12px; color:var(--muted)}
+.wiki :is(.ev-input,.party-row input[type=text]){background:var(--bg); border-color:var(--box-line); border-radius:2px; font-size:14px}
+.wiki .party-row{gap:6px}
+.wiki :is(.tool-btn,.strength-btn,.add-party-btn,.scenario-btn,.reset-btn,.scn-save,.assign-btn,.split-chip,.comp-chip,.swatch,.icon-btn,.tally-bar,.house-cell,.seat){border-radius:2px}
+/* one slim row of tools that stays in view above the box */
+.wiki .toolbar{position:sticky; top:0; z-index:5; max-width:680px; margin:0 auto; padding:0 0 10px; background:var(--bg); display:flex; flex-wrap:wrap; gap:6px 20px; justify-content:space-between}
+.wiki .tool-row,.wiki .strength-row{display:flex; gap:4px; margin:0}
+.wiki :is(.tool-btn,.strength-btn){min-width:0; min-height:32px; padding:4px 11px; border:1px solid var(--box-line); background:var(--bg); color:var(--ink); font-size:13px; font-weight:400}
+.wiki .tool-btn.party-tool{background:var(--pc); border-color:var(--pc); color:var(--pt,#fff); opacity:1; font-weight:700; min-width:36px}
+.wiki .tool-btn.active{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.wiki .strength-btn.active{background:var(--head); border-color:var(--ink); color:var(--ink); font-weight:700}
+.wiki .district-chips{max-width:680px; margin:0 auto; text-align:center}
+.wiki .split-votes{margin:0 0 4px}
+.wiki .split-chip{border:0; padding:4px 9px}
+.wiki .link-btn{color:var(--link); font-weight:400}
+.wiki .link-btn:hover{text-decoration:underline}
+.wiki .result{background:none; border:0; padding:0; margin-bottom:22px}
+.wiki :is(.house-grid,.senate-grid){max-width:680px; margin-top:4px}
+.wiki .ev-edit-row{grid-template-columns:92px minmax(0,1fr) 26px; gap:8px}
+.wiki .ev-editor{margin:0 0 14px}
+.wiki .clickable path[data-abbr]{cursor:pointer}
+.wiki .clickable path[data-abbr]:hover{filter:brightness(1.12)}
+.wiki .ev-editor .scenario-btn{margin-top:8px}
+.wiki .usmap .hit{pointer-events:auto; cursor:pointer}
+.wiki .usmap .hit:hover{text-decoration:underline}
+.wiki svg.usmap path.selected{stroke:var(--ink)}
+.wiki .mono{font-family:inherit}
+.wiki .footer-note{color:var(--muted); border-top:1px solid var(--line); margin:0 24px}
+
+/* results by state */
+.wiki .by-state h2{font:400 22px/1.4 "Linux Libertine",Georgia,"Times New Roman",serif; border-bottom:1px solid var(--box-line); margin:0 0 6px}
+.by-state-grid{margin-top:10px}
+.wikitable{border-collapse:collapse; background:var(--box); color:var(--ink); width:100%; font-size:13px}
+.wikitable :is(th,td){border:1px solid var(--box-line); padding:3px 6px; text-align:center}
+.wikitable th{background:var(--head); font-weight:700}
+.wikitable tr th[scope=row]{background:none; text-align:left; font-weight:400}
+.wikitable .none{color:var(--muted)}
+.wikitable .excluded{opacity:.5; text-decoration:line-through}
+.wikitable .sel{outline:2px solid var(--accent)}
+.wikitable button{border:0; background:none; padding:0; font:inherit; color:var(--link); text-align:left}
+.wikitable button:hover{text-decoration:underline}
+
+/* ---------- the election box: selectors here must contain ".infobox" (Save box copies them) ---------- */
+.infobox{width:100%; max-width:400px; margin:0 auto 16px; background:var(--box); color:var(--ink); border:1px solid var(--box-line); padding:4px; font:12.5px/1.5 Arial,Helvetica,"Liberation Sans",sans-serif}
+.infobox .lk{color:var(--link)}
+.infobox-title{text-align:center; font-weight:700; font-size:14.5px; padding:4px 8px}
+.infobox-nav{display:grid; grid-template-columns:1fr auto 1fr; gap:8px; padding:4px 6px; border-top:1px solid var(--box-line)}
+.infobox-nav > span:first-child{color:var(--link)}
+.infobox-nav > span:last-child{color:var(--link); text-align:right}
+.infobox-meta{text-align:center; padding:5px 8px; border-top:1px solid var(--box-line)}
+.infobox-meta .up{color:#14866d}
+.infobox-meta .down{color:#d33}
+.infobox-cands{width:100%; border-collapse:collapse; table-layout:fixed; border-top:1px solid var(--box-line)}
+.infobox-cands td, .infobox-cands th{padding:2px 4px; vertical-align:top; font-size:12.5px; line-height:1.45}
+.infobox-cands .lab, .infobox-cands th{width:92px; text-align:left; font-weight:700}
+.infobox-cands td{text-align:center; overflow-wrap:anywhere}
+.infobox-cands .pic{padding:8px 3px 5px}
+.infobox-cands .photo{display:block; border:0; padding:0; margin:0 auto; background:none; cursor:pointer; width:100%; max-width:120px}
+.infobox-cands .photo img{display:block; width:100%; aspect-ratio:3/4; object-fit:cover; object-position:top}
+.infobox-cands .band{height:6px; margin-top:4px}
+.infobox-map{border-top:1px solid var(--box-line); padding:8px 6px 4px}
+.infobox-map svg{display:block; width:100%; height:auto}
+.infobox-caption{text-align:center; font-size:11.5px; line-height:1.45; padding:2px 10px 8px}
+.infobox-foot{width:100%; border-collapse:collapse; table-layout:fixed; border-top:1px solid var(--box-line)}
+.infobox-foot td{text-align:center; vertical-align:top; padding:6px 6px 8px; line-height:1.45}
+.infobox-foot td + td{border-left:1px solid var(--box-line)}
+.wiki .ed{cursor:text; border-radius:2px}
+.wiki .ed:hover{background:color-mix(in srgb,var(--link) 14%,transparent)}
+.wiki .ed:focus{outline:2px solid var(--link); background:var(--bg); color:var(--ink)}
+.wiki .ed:empty::before{content:attr(data-hint); color:var(--muted); font-weight:400; font-style:italic}
+
+/* on the page the same box is drawn larger; Save box uses the 400px version above */
+.wiki .center .infobox{max-width:680px; font-size:14px; padding:6px}
+.wiki .center .infobox-cands .photo{max-width:108px}
+.wiki .center .infobox-cands :is(.cand,th){padding-block:1px}
+.wiki .center .infobox-title{font-size:17px; padding:6px 8px}
+.wiki .center .infobox-cands :is(td,th){font-size:14px}
+.wiki .center .infobox-cands :is(.lab,th){width:128px}
+.wiki .center .infobox-caption{font-size:13px; padding:4px 24px 10px}
+
+@media (max-width:1240px){
+  .wiki main{grid-template-columns:minmax(0,1fr) 300px}
+  .wiki .center{order:1}
+  .wiki .side.right{order:2}
+  .wiki .side.left{order:3; grid-column:1/-1}
+  .wiki .side.left:has(.detail-hd){order:0}
+}
+@media (max-width:900px){
+  .wiki main{grid-template-columns:minmax(0,1fr); padding:12px; gap:18px}
+  .wiki .side.left,.wiki .side.left:has(.detail-hd){order:2}
+  .wiki .side.right{order:3}
+  .wiki header{grid-template-columns:1fr auto; padding:8px 12px 0}
+  .wiki .actions{grid-column:1/-1; grid-row:3; justify-content:flex-start}
+}
+@media (max-width:600px){
+  .wiki .toolbar{gap:6px}
+  .wiki .tool-btn{padding:4px 9px}
+  .wiki .strength-row{width:100%}
+  .wiki .strength-btn{flex:1}
+  .wiki .center .infobox-cands :is(td,th){font-size:13px}
+  .wiki .center .infobox-cands :is(.lab,th){width:102px; padding-right:0}
+}
