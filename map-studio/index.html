@@ -1,4 +1,4 @@
-<!-- Bump the ?v=20261224 query string on style.css/state_paths.js/wiki.css/app.js below whenever their content changes -->
+<!-- Bump the ?v=20261225 query string on style.css/state_paths.js/wiki.css/app.js below whenever their content changes -->
 <!-- (GitHub Pages serves static assets with a 10-minute cache, so without this, visitors and you can both get a stale copy right after a deploy) -->
 <!doctype html>
 <html lang="en">
@@ -7,7 +7,7 @@
 <title>Alternate American Elections — Electoral Map Studio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A fully customizable electoral map builder: real 2024 data by default, editable parties, electoral votes, states, House, and Senate, with 12th Amendment contingent-election simulators.">
-<link rel="stylesheet" href="style.css?v=20261224">
+<link rel="stylesheet" href="style.css?v=20261225">
 <style>
 nav.aae-nav{
   display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;
@@ -20,7 +20,7 @@ nav.aae-nav a:hover{opacity:1}
 nav.aae-nav a.on{opacity:1;border-bottom-color:currentColor;font-weight:700}
 </style>
 <link rel="stylesheet" href="../elections.css">
-<link rel="stylesheet" href="wiki.css?v=20261224">
+<link rel="stylesheet" href="wiki.css?v=20261225">
 </head>
 <body class="atlas wiki">
 <button class="tools-menu" aria-expanded="false" aria-controls="siteNav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">☰　Alternate American Elections</button>
@@ -36,7 +36,6 @@ nav.aae-nav a.on{opacity:1;border-bottom-color:currentColor;font-weight:700}
 
 <header>
   <h1>Electoral Map Studio</h1>
-  <span class="tag">Click a state or anything in the election box to rewrite the result</span>
   <div class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="president">President</button>
     <button class="tab-btn" data-tab="house">House</button>
@@ -59,7 +58,6 @@ nav.aae-nav a.on{opacity:1;border-bottom-color:currentColor;font-weight:700}
   <div class="side left" id="sideLeft"></div>
   <div class="center" id="center"></div>
   <div class="side right" id="sideRight"></div>
-  <div class="below" id="below"></div>
 </main>
 <div class="footer-note">
   Data starts from the real, certified 2024 presidential result and current Senate composition &mdash; paint over it to build any scenario.
@@ -68,7 +66,7 @@ nav.aae-nav a.on{opacity:1;border-bottom-color:currentColor;font-weight:700}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="state_paths.js?v=20261224"></script>
-<script src="app.js?v=20261224"></script>
+<script src="state_paths.js?v=20261225"></script>
+<script src="app.js?v=20261225"></script>
 </body>
 </html>

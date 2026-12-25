@@ -108,7 +108,6 @@ let electionMeta = {
   priorNominee: "Joe Biden",
   priorParty: "D"
 };
-let presidentView = "map"; // "map" | "evedit"
 let brushStrength = "safe";
 let brushMode = "cycle"; // "cycle" | "clear" | "details" | a party id (paint that party)
 let assignments = {};    // abbr -> {party, strength}
@@ -420,6 +419,7 @@ async function downloadBox(){
     const W = 400, SCALE = 3;
     const box = live.cloneNode(true);
     box.style.cssText = `width:${W}px;max-width:none;margin:0`;
+    if(activeTab==="president") box.querySelector(".infobox-map").replaceChildren(buildMapSvg(null, themeColors())); // colours baked in
     box.querySelectorAll("tr.cand-row").forEach(tr=>{ if([...tr.querySelectorAll("td")].every(td=>!td.textContent.trim())) tr.remove(); });
     box.querySelectorAll(".ed").forEach(e=>{ if(!e.textContent.trim()) e.textContent = e.closest("td.cand") ? "—" : ""; e.removeAttribute("contenteditable"); });
     await Promise.all([...box.querySelectorAll("img")].map(async i=>{
@@ -596,31 +596,6 @@ function computeTally(mode){
   return {totals, grandTotal};
 }
 
-function renderTally(mode){
-  const {totals, grandTotal} = computeTally(mode);
-  const wrap = document.createElement("div"); wrap.className="tally";
-  const labelWrap = document.createElement("div"); labelWrap.className="tally-labels";
-  const bar = document.createElement("div"); bar.className="tally-bar";
-  parties.forEach(p=>{
-    const v = totals[p.id]||0;
-    if(v<=0) return;
-    const lab = document.createElement("div");
-    lab.innerHTML = `<b class="mono" style="color:${p.color}">${v}</b> <span style="color:var(--muted)">${esc(p.name)}</span>`;
-    labelWrap.appendChild(lab);
-    const seg = document.createElement("div");
-    seg.className="tally-seg mono"; seg.style.background=p.color; seg.style.color=textOn(p.color);
-    seg.style.flexGrow = Math.max(v,0.0001);
-    seg.textContent = v;
-    bar.appendChild(seg);
-  });
-  wrap.appendChild(labelWrap); wrap.appendChild(bar);
-  const cap = document.createElement("div"); cap.className="tally-caption";
-  const majority = Math.floor(grandTotal/2)+1;
-  cap.textContent = `${majority} to win of ${grandTotal} total`;
-  wrap.appendChild(cap);
-  return wrap;
-}
-
 /* ============================== PRESIDENT TAB (real SVG map) ============================== */
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -629,6 +604,7 @@ function renderPresidentLeft(){
   if(selectedState) wrap.appendChild(renderStateDetail());
   wrap.appendChild(renderPartyManager());
   wrap.appendChild(renderCandidateDetails());
+  wrap.appendChild(renderEvEditor());
   wrap.appendChild(renderScenarios());
   const reset = document.createElement("button");
   reset.className="reset-btn"; reset.textContent="Reset to Real 2024 Result";
@@ -655,21 +631,9 @@ function applyStateVisual(el, abbr){
 
 function renderPresidentCenter(){
   const c = document.getElementById("center"); c.innerHTML="";
-  c.appendChild(renderTally("president"));
-
-  const toggle = document.createElement("div"); toggle.className="view-toggle";
-  [["map","Map"],["evedit","Adjust electoral votes"]].forEach(([id,label])=>{
-    const b = document.createElement("button");
-    b.className="view-toggle-btn"+(presidentView===id?" active":"");
-    b.textContent = label;
-    b.addEventListener("click", ()=>{ presidentView=id; renderAll(); });
-    toggle.appendChild(b);
-  });
-  c.appendChild(toggle);
-
-  if(presidentView==="evedit"){ renderEvEditorView(c); return; }
-  renderMapView(c);
-  c.appendChild(renderPresidentResult());
+  c.appendChild(renderToolbar());
+  c.appendChild(presidentBox());
+  c.appendChild(renderDistrictChips());
 }
 
 /* ---------- results: winner / tie / contingent, and paths to a majority ---------- */
@@ -780,7 +744,7 @@ function withCompetitive(card){
 
 /* ---------- brush toolbar (works the same with mouse or touch) ---------- */
 function renderToolbar(){
-  const card = el("div","card toolbar");
+  const card = el("div","toolbar");
   const tools = el("div","tool-row");
   const mk = (id, label, color, title)=>{
     const b = el("button","tool-btn"+(brushMode===id?" active":""), label);
@@ -802,7 +766,6 @@ function renderToolbar(){
     srow.appendChild(b);
   });
   card.appendChild(srow);
-  card.appendChild(el("div","tool-hint","Tap a state to apply the tool. Shortcuts: right-click clears, double-click or long-press opens details."));
   return card;
 }
 
@@ -852,7 +815,7 @@ function buildMapSvg(handlers, exportColors, view){
     const d = STATE_PATHS[abbr];
     if(!d) return;
     const path = document.createElementNS(SVG_NS,"path");
-    path.setAttribute("d", d);
+    path.setAttribute("d", d); path.setAttribute("data-abbr", abbr);
     if(X){
       const a = assignments[abbr], p = included[abbr]!==false && a && partyOf(a.party);
       if(included[abbr]===false){ path.setAttribute("fill","none"); path.setAttribute("stroke",X.muted); path.setAttribute("stroke-dasharray","3 2"); }
@@ -896,6 +859,9 @@ function buildMapSvg(handlers, exportColors, view){
       const a = assignments[abbr], p = a && partyOf(a.party);
       const fill = view ? view.fill(abbr) : p && shade(p.color, a.strength);
       if(fill){ const ink = fill[0]==="#" ? textOn(fill) : "#000"; if(X) text.setAttribute("fill",ink); else text.style.fill = ink; }
+    }
+    if(handlers && pos.callout){ // tiny states: the label is a much easier target than the shape
+      text.classList.add("hit"); handlers(text, abbr);
     }
     labelLayer.appendChild(text);
   });
@@ -1011,12 +977,8 @@ function wireStateHandlers(node, abbr){
   });
 }
 
-function renderMapView(c){
-  c.appendChild(renderToolbar());
-  const wrap = document.createElement("div"); wrap.className="mapwrap";
-  wrap.appendChild(buildMapSvg(wireStateHandlers));
-  c.appendChild(wrap);
-
+function renderDistrictChips(){
+  const c = el("div","district-chips");
   // Split-vote controls — full editable chip list for every district on every state that
   // currently has districts turned on; only the ones that diverge also get a map inset above.
   const splitRow = document.createElement("div"); splitRow.className="split-votes";
@@ -1034,10 +996,8 @@ function renderMapView(c){
   });
   c.appendChild(splitRow);
 
-  const dbl = document.createElement("div");
-  dbl.style.cssText="text-align:center;color:var(--muted-2);font-size:.78rem;margin-top:10px";
-  dbl.textContent = "Maine and Nebraska each award 2 at-large votes to the statewide winner, plus 1 per congressional district (dots on the map, or chips above). Use Details to edit a state's electoral votes or include/exclude it.";
-  c.appendChild(dbl);
+  c.appendChild(el("div","tool-hint","Maine and Nebraska give 2 votes to the statewide winner and 1 per congressional district. Click a district above to change it. On the map: right-click clears a state; double-click or long-press opens its details."));
+  return c;
 }
 
 // Mirrors how Wikipedia's own election infoboxes phrase "states carried": states won outright,
@@ -1206,7 +1166,7 @@ function presidentBox(){
   return buildBox({
     title: editable("","title",electionMeta.title,"Election title"), date: editable("","date",electionMeta.date,"Date"),
     prev: year && year-4, next: year && year+4, meta, cands, rows, nameOf:p=>p.nominee,
-    svg: buildMapSvg(null, themeColors()), caption,
+    svg: buildMapSvg(wireStateHandlers), caption,
     foot: [["President before election", `<span class="lk">${editable("","priorNominee",electionMeta.priorNominee,"Add name")}</span>`, prior?partyLink(prior):""], elected]
   });
 }
@@ -1239,6 +1199,18 @@ function contingentBox(mode){
       return `url(#sp-${abbr})`;
     }
   };
+  const map = buildMapSvg(null, themeColors(), view);
+  map.classList.add("clickable");
+  map.addEventListener("click", e=>{
+    const abbr = e.target.getAttribute("data-abbr");
+    if(!abbr || abbr==="DC" || included[abbr]===false) return;
+    if(house) houseAssign[abbr] = nextHouse(houseAssign[abbr]);
+    else { // a split state goes to its first senator's party, then both seats cycle together
+      const [a,b] = [senateAssign[abbr+"-0"], senateAssign[abbr+"-1"]];
+      senateAssign[abbr+"-0"] = senateAssign[abbr+"-1"] = a && a!==b ? a : nextPartyId(a);
+    }
+    save(); renderAll();
+  });
   const holders = parties.filter(p=>computeTally(mode).totals[p.id]>0);
   const office = house ? "President" : "Vice President";
   const caption = (house ? "Vote by state delegation. " : "Senators by state. ") +
@@ -1255,15 +1227,15 @@ function contingentBox(mode){
       [house?"States carried":"Senate vote", p=>bold(p,n(p))],
       ["Percentage", p=>bold(p, r.grandTotal ? (n(p)/r.grandTotal*100).toFixed(1)+"%" : "—")],
     ],
-    svg: buildMapSvg(null, themeColors(), view), caption,
+    svg: map, caption,
     foot: [[`Elected ${office}`, r.winner ? `<span class="lk">${esc(r.winner.p[field]||r.winner.p.name)}</span>` : "None (deadlocked)", r.winner ? partyLink(r.winner.p) : ""]]
   });
 }
 
 function renderPresidentRight(){
   const wrap = document.getElementById("sideRight"); wrap.innerHTML="";
-  wrap.appendChild(presidentBox());
-  document.getElementById("below").appendChild(renderResultsTable());
+  wrap.appendChild(renderPresidentResult());
+  wrap.appendChild(renderResultsTable());
 }
 
 // "Results by state", laid out like the table in a Wikipedia election article. Rows open the state editor.
@@ -1287,18 +1259,21 @@ function renderResultsTable(){
   };
   const total = `<tr class="total"><th>Total</th><th>${o.grandTotal}</th>${cols.map(p=>`<th>${o.totals[p.id]}</th>`).join("")}</tr><tr class="total"><th>To win</th><th colspan="${cols.length+1}">${o.need}</th></tr>`;
   const grid = el("div","by-state-grid");
-  grid.innerHTML = [states.slice(0,27), states.slice(27)].map((part,i)=>`<table class="wikitable">${head}${part.map(row).join("")}${i?total:""}</table>`).join("");
+  grid.innerHTML = `<table class="wikitable">${head}${states.map(row).join("")}${total}</table>`;
   grid.addEventListener("click", e=>{ const b=e.target.closest("[data-state]"); if(b){ openDetails(b.dataset.state); if(!narrow()) document.getElementById("sideLeft").scrollIntoView({behavior:"smooth", block:"start"}); } });
   wrap.appendChild(grid);
   return wrap;
 }
 
-function renderEvEditorView(c){
-  const wrap = document.createElement("div"); wrap.className="card ev-editor";
+let evOpen = false, evScroll = 0;
+function renderEvEditor(){
+  const wrap = document.createElement("details"); wrap.className="card ev-editor"; wrap.open = evOpen;
+  wrap.appendChild(el("summary",null,"Electoral votes per state"));
+  wrap.addEventListener("toggle", ()=>{ evOpen = wrap.open; if(evOpen) list.scrollTop = evScroll; });
 
   const hd = document.createElement("div"); hd.className="ev-editor-hd";
   const totalEv = STATES.reduce((sum,s)=>sum+evOf(s[1]),0);
-  hd.innerHTML = `<h3 style="margin:0">Adjust Electoral Votes</h3><span class="mono">Total: ${totalEv}</span>`;
+  hd.innerHTML = `<span class="mono">Total: ${totalEv}</span>`;
   wrap.appendChild(hd);
 
   const resetBtn = document.createElement("button");
@@ -1323,8 +1298,9 @@ function renderEvEditorView(c){
     row.appendChild(name); row.appendChild(slider); row.appendChild(val);
     list.appendChild(row);
   });
+  list.addEventListener("scroll", ()=>{ evScroll = list.scrollTop; });
   wrap.appendChild(list);
-  c.appendChild(wrap);
+  return wrap;
 }
 
 function renderStateDetail(){
@@ -1521,7 +1497,7 @@ function renderHouseLeft(){
   const wrap = document.getElementById("sideLeft"); wrap.innerHTML="";
   const brush = el("div","card");
   brush.innerHTML = `<h3>Assign Delegation</h3>`;
-  brush.appendChild(el("div","tool-hint","Tap a state to cycle its delegation's one vote through your parties, then Split (an evenly divided delegation casts no vote)."));
+  brush.appendChild(el("div","tool-hint","Tap a state on the map or in the grid below it to cycle its delegation's one vote through your parties, then Split (an evenly divided delegation casts no vote)."));
   wrap.appendChild(brush);
 
   const scen = el("div","card"); scen.innerHTML = `<h3>Delegations</h3>`;
@@ -1544,8 +1520,7 @@ function renderHouseLeft(){
 }
 function renderHouseCenter(){
   const c = document.getElementById("center"); c.innerHTML="";
-  c.appendChild(renderTally("house"));
-  c.appendChild(renderContingentCard("house"));
+  c.appendChild(contingentBox("house"));
   const eligibleIds = contingent("house").eligible.map(p=>p.id);
   const grid = el("div","house-grid");
   STATES.filter(s=>s[1]!=="DC").sort((a,b)=>a[0].localeCompare(b[0])).forEach(s=>{
@@ -1564,7 +1539,7 @@ function renderHouseCenter(){
 }
 function renderHouseRight(){
   const wrap = document.getElementById("sideRight"); wrap.innerHTML="";
-  wrap.appendChild(contingentBox("house"));
+  wrap.appendChild(renderContingentCard("house"));
   const card = el("div","card");
   card.innerHTML = `<h3>Delegation Breakdown</h3>`;
   const list = el("div","states-list");
@@ -1586,7 +1561,7 @@ function renderSenateLeft(){
   brush.innerHTML = `<h3>Assign Seat</h3>`;
   const hint = document.createElement("div");
   hint.style.cssText="font-size:.78rem;color:var(--muted)";
-  hint.textContent = "Click a seat to cycle it through your parties, right-click to clear it.";
+  hint.textContent = "Click a seat below the map to cycle it through your parties, right-click to clear it. Click a state on the map to change both its seats at once.";
   brush.appendChild(hint);
   wrap.appendChild(brush);
   wrap.appendChild(renderPartyManager());
@@ -1621,8 +1596,7 @@ function renderSenateLeft(){
 }
 function renderSenateCenter(){
   const c = document.getElementById("center"); c.innerHTML="";
-  c.appendChild(renderTally("senate"));
-  c.appendChild(renderContingentCard("senate"));
+  c.appendChild(contingentBox("senate"));
   const grid = el("div","senate-grid");
   STATES.forEach(s=>{
     const abbr=s[1]; if(included[abbr]===false) return;
@@ -1643,7 +1617,7 @@ function renderSenateCenter(){
 }
 function renderSenateRight(){
   const wrap = document.getElementById("sideRight"); wrap.innerHTML="";
-  wrap.appendChild(contingentBox("senate"));
+  wrap.appendChild(renderContingentCard("senate"));
   const card = el("div","card");
   card.innerHTML = `<h3>Seat Breakdown</h3>`;
   const list = el("div","states-list");
@@ -1661,7 +1635,6 @@ function renderAll(){
   // Everything is rebuilt, so put the cursor (and anything half-typed) back where it was.
   const act = document.activeElement, fk = act && act.dataset && act.dataset.fk;
   const typed = fk && ("value" in act ? act.value : act.textContent);
-  document.getElementById("below").innerHTML = "";
   if(activeTab==="president"){ renderPresidentLeft(); renderPresidentCenter(); renderPresidentRight(); }
   else if(activeTab==="house"){ renderHouseLeft(); renderHouseCenter(); renderHouseRight(); }
   else { renderSenateLeft(); renderSenateCenter(); renderSenateRight(); }
