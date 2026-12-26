@@ -49,7 +49,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:920px}
 .kpi-s{font-size:11.5px;color:var(--muted)}
 
 .main-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,0.95fr);gap:18px;align-items:start}
-@media (max-width:1000px){.main-grid{grid-template-columns:1fr}}
+@media (max-width:1000px){.main-grid{grid-template-columns:minmax(0,1fr)}}
 
 .map-box{border:1px solid var(--line);border-radius:10px;background:#eef3f7;overflow:hidden;position:relative}
 #naMap{width:100%;height:auto;display:block}
@@ -58,7 +58,7 @@ header.hero p{margin:0;color:var(--muted);font-size:14px;max-width:920px}
 .reg.out{fill:#dfdcd3 !important;stroke:#c9c5ba;opacity:.55}
 
 .mig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-@media (max-width:850px){.mig-grid{grid-template-columns:1fr}}
+@media (max-width:850px){.mig-grid{grid-template-columns:minmax(0,1fr)}}
 .mig-card{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
 .mig-head{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}
 .mig-desc{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
@@ -84,6 +84,8 @@ table.pop-tbl tr:hover td{background:#faf8f3}
 #fork p{margin:5px 0 10px}
 #fork small{color:var(--muted)}
 #chapter{max-width:100%;font:inherit;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px;padding:7px}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <link rel="stylesheet" href="elections.css">
 <meta name="description" content="Redraw the Union: annex Canada, return the Mexican Cession or add any state or province, and see the population, electoral votes and political lean. Plus alternate timelines, a state designer and a swingometer.">
@@ -188,7 +190,7 @@ table.pop-tbl tr:hover td{background:#faf8f3}
 
       <div>
         <div class="tbl-tools">
-          <input id="tblSearch" class="tbl-search" placeholder="Search state/province (e.g. Colorado, Yucatán, Ontario)…">
+          <input id="tblSearch" class="tbl-search" placeholder="Search states and provinces…">
         </div>
         <div class="tbl-wrap">
           <table class="pop-tbl">

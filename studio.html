@@ -33,7 +33,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .seg button{border:0;background:var(--panel);font-size:12px;padding:5px 11px;cursor:pointer;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-.yearctl{display:inline-flex;align-items:center;gap:6px}
+.yearctl{display:inline-flex;align-items:center;gap:6px;max-width:100%}.yearctl select{min-width:0;flex:0 1 auto}.yearctl button{flex:none}
 .yearctl button,.yearctl select{border:1px solid var(--line);background:var(--panel);border-radius:7px;font-size:13px;padding:4px 9px;cursor:pointer}
 .yearctl button:disabled{opacity:.35;cursor:default}
 .grid3{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:14px;align-items:start}
@@ -152,6 +152,8 @@ footer li{margin:3px 0}
 .returns>div{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
 .returns small{display:block;color:var(--muted)}
 #thumb svg.usmap{width:100%;height:auto}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <link rel="stylesheet" href="elections.css">
 </head>

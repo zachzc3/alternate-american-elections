@@ -10,7 +10,7 @@
 h1{font-size:26px;margin:0 0 2px;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 6px}h3{font-size:14px;margin:14px 0 4px}
 .sub,.note{color:#506580;font-size:13px;max-width:900px}.note{font-size:12.5px;margin-top:6px}
 .sixgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px;align-items:start;margin-top:12px}@media(max-width:980px){.sixgrid{grid-template-columns:minmax(0,1fr)}}
-.card{background:#fff;border:1px solid #dbe3ed;border-radius:14px;padding:14px 16px}.sixgrid .card+.card,.six .card{margin-top:0}.stack{display:grid;gap:14px;min-width:0}
+.card{background:#fff;border:1px solid #dbe3ed;border-radius:14px;padding:14px 16px}.sixgrid .card+.card,.six .card{margin-top:0}.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tools button,.tools select{font:inherit;font-size:14px;min-height:40px;border:1px solid #dbe3ed;border-radius:8px;background:#fff;color:inherit;padding:6px 12px;cursor:pointer}
 .tools button.on{background:#2056bf;color:#fff;border-color:#2056bf}
 .six{padding-top:12px}.six svg{display:block;width:100%;height:auto;margin-top:8px}.six svg path.a{cursor:pointer}.six svg .m{fill:none;stroke:#fff;pointer-events:none}.six svg .pick{fill:none;stroke:#142744;stroke-width:2.2;pointer-events:none}
@@ -24,6 +24,9 @@ input[type=range]{width:100%;height:28px;accent-color:#b3201c}
 table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 6px;border-bottom:1px solid #dbe3ed;text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}.tw{overflow:auto;max-height:520px}th{position:sticky;top:0;background:#fff}
 #tip{position:fixed;display:none;pointer-events:none;background:#fff;border:1px solid #dbe3ed;border-radius:8px;box-shadow:0 4px 16px #0002;padding:8px 10px;font-size:12.5px;z-index:9;width:230px}
 .about{margin-top:14px}.about p{max-width:900px;margin:0 0 9px}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(max-width:740px){.sixgrid select{max-width:100%}}
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <link rel="stylesheet" href="elections.css">
 </head>

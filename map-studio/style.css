@@ -233,3 +233,6 @@ svg.usmap path, svg.usmap circle, .house-cell, .seat, .tool-btn, .split-chip{tou
   .seat{min-height:30px}
 }
 @media (prefers-reduced-motion:reduce){ .toast{transition:none} .tally-seg{transition:none} }
+
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
