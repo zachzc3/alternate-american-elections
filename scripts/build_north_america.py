@@ -34,6 +34,13 @@ for cfips, c in res["counties"].items():
     sv[0] += r
     sv[1] += d
 
+# Prefer state-level 2024 population totals from results.json when available
+# (avoids undercounting Alaska election districts & Hawaii's Kalawao County)
+for fips, st in res.get("states", {}).items():
+    nm = fips_to_name.get(fips)
+    if nm and st.get("pop"):
+        US_POP[nm] = int(st["pop"])
+
 for nm, (r, d) in st_votes.items():
     tot = r + d
     US_LEAN[nm] = round((d - r) / tot, 3) if tot else 0.0
